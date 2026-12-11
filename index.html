@@ -937,11 +937,13 @@
             <button class="btn-modern" style="width:100%; margin-top:10px; color:#DC2626; border-color:#FCA5A5; justify-content:center;" onclick="lockDevMode()">🔒 قفل وضع التعديل والحذف</button>
         </div>
     </div>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-         const SUPABASE_URL = 'YOUR_PROJECT_URL';
-    const SUPABASE_KEY = 'YOUR_ANON_KEY';
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const SUPABASE_URL = 'https://wxacyhiczywjqkeifjoe.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_vjKBaQMyPYHRrNutKWxwhQ_wA9IsSN6';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
         // دالة التمرير صف صف (وحدة وحدة) بمقدار 450 بكسل
         function scrollStep(amount) {
             window.scrollBy({ top: amount, behavior: 'smooth' });
@@ -1372,7 +1374,7 @@
             document.getElementById('finalCartAmount').innerText = label;
         }
 
-        function sendOrderToKitchen() {
+        async function sendOrderToKitchen() {
             const name = document.getElementById('orderCustName').value.trim();
             const phone = document.getElementById('orderCustPhone').value.trim();
             const address = document.getElementById('orderCustAddress').value.trim();
@@ -1388,59 +1390,80 @@
                 return;
             }
 
-            const orderPayload = {
-                orderNo: Math.floor(1000 + Math.random() * 9000),
-                time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
-                status: 'قيد الانتظار ⏳',
-                deliverySpeed: isTurbo ? '🚀 توصيل صاروخي VIP (أولوية قصوى)' : '🛵 توصيل عادي',
-                customer: { name, phone, address },
-                items: [...userCart],
-                paymentMethod: `${payType} - [${isTurbo ? '🚀 صاروخي VIP' : '🛵 عادي'}]`,
-                amount: document.getElementById('finalCartAmount').innerText
-            };
+            const orderNo = String(Math.floor(1000 + Math.random() * 9000));
+            const timeText = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+            const paymentMethod = `${payType} - [${isTurbo ? '🚀 صاروخي VIP' : '🛵 عادي'}]`;
+            const amount = document.getElementById('finalCartAmount').innerText;
 
-            let ordersDB = JSON.parse(localStorage.getItem('abu_kayan_orders')) || [];
-            ordersDB.unshift(orderPayload);
-            localStorage.setItem('abu_kayan_orders', JSON.stringify(ordersDB));
-            
-            sessionStorage.setItem('last_customer_order', orderPayload.orderNo);
+            const { error } = await supabaseClient
+                .from('orders')
+                .insert([{
+                    order_no: orderNo,
+                    time_text: timeText,
+                    customer_name: name,
+                    customer_phone: phone,
+                    customer_address: address || 'استلام بالمطعم',
+                    payment_method: paymentMethod,
+                    amount: amount,
+                    status: 'قيد الانتظار ⏳',
+                    items: [...userCart]
+                }]);
 
-            alert(`ألف هنا وشفا يا ${name}! تم إرسال طلبك برقم #${orderPayload.orderNo}.\n${isTurbo ? '⚡ طلبك مصنف كأولوية قصوى بتوصيل صاروخي VIP!' : ''}\nسننقلك الآن لصفحة متابعة الطلب لايف.`);
+            if (error) {
+                alert('حدث خطأ أثناء إرسال الطلب: ' + error.message);
+                return;
+            }
+
+            sessionStorage.setItem('last_customer_order', orderNo);
+
+            alert(`ألف هنا وشفا يا ${name}! تم إرسال طلبك برقم #${orderNo}.\n${isTurbo ? '⚡ طلبك مصنف كأولوية قصوى بتوصيل صاروخي VIP!' : ''}\nسننقلك الآن لصفحة متابعة الطلب لايف.`);
             userCart = [];
             discountRate = 0;
             updateCartCounter();
             closeModal('cartModal');
 
-            document.getElementById('trackOrderInput').value = orderPayload.orderNo;
+            document.getElementById('trackOrderInput').value = orderNo;
             switchPage('track');
-            searchTrackOrder();
+            await searchTrackOrder();
         }
 
-        function searchTrackOrder() {
+        async function searchTrackOrder() {
             const searchNo = document.getElementById('trackOrderInput').value.trim();
-            const orders = JSON.parse(localStorage.getItem('abu_kayan_orders')) || [];
-            const found = orders.find(o => String(o.orderNo || o.orderId) === String(searchNo));
+            if (!searchNo) return;
 
-            if (!found) {
+            const { data, error } = await supabaseClient
+                .from('orders')
+                .select('*')
+                .eq('order_no', searchNo)
+                .order('id', { ascending: false })
+                .limit(1);
+
+            if (error || !data || data.length === 0) {
                 document.getElementById('trackDetailsBox').innerHTML = `<p style="text-align:center; color:red; font-weight:bold;">عذراً، لم نجد أي طلب مسجل برقم #${searchNo}</p>`;
                 updateTrackerUI('none');
                 return;
             }
 
+            const found = data[0];
             updateTrackerUI(found.status || 'قيد الانتظار');
+
+            const deliverySpeedLabel = (found.payment_method || '').includes('صاروخي')
+                ? '🚀 توصيل صاروخي VIP (أولوية قصوى)'
+                : '🛵 توصيل عادي';
+            const itemsList = Array.isArray(found.items) ? found.items : [];
 
             document.getElementById('trackDetailsBox').innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                    <strong style="color:var(--primary); font-size:16px;">طلب #${found.orderNo || found.orderId}</strong>
-                    <span style="font-size:13px; color:var(--text-muted);">⏰ ${found.time}</span>
+                    <strong style="color:var(--primary); font-size:16px;">طلب #${found.order_no || found.id}</strong>
+                    <span style="font-size:13px; color:var(--text-muted);">⏰ ${found.time_text || 'الآن'}</span>
                 </div>
-                <div><strong>اسم العميل:</strong> ${found.customer.name}</div>
-                <div><strong>نوع التوصيل:</strong> <span style="color:#D97706; font-weight:bold;">${found.deliverySpeed || '🛵 عادي'}</span></div>
-                <div><strong>عنوان التوصيل:</strong> ${found.customer.address || 'استلام بالمطعم'}</div>
+                <div><strong>اسم العميل:</strong> ${found.customer_name || 'عميل'}</div>
+                <div><strong>نوع التوصيل:</strong> <span style="color:#D97706; font-weight:bold;">${deliverySpeedLabel}</span></div>
+                <div><strong>عنوان التوصيل:</strong> ${found.customer_address || 'استلام بالمطعم'}</div>
                 <div><strong>الحالة الحالية:</strong> <span style="font-weight:900; color:var(--primary);">${found.status}</span></div>
                 <div style="margin-top:8px; border-top:1px dashed #CBD5E1; padding-top:6px;">
                     <strong>الأصناف:</strong>
-                    ${found.items.map(i => `<span style="background:white; border:1px solid #CBD5E1; padding:2px 8px; border-radius:6px; font-size:12px; margin:2px; display:inline-block;">${i.name} ${i.addonsText || ''}</span>`).join('')}
+                    ${itemsList.map(i => `<span style="background:white; border:1px solid #CBD5E1; padding:2px 8px; border-radius:6px; font-size:12px; margin:2px; display:inline-block;">${i.name} ${i.addonsText || ''}</span>`).join('')}
                 </div>
             `;
         }
@@ -1472,14 +1495,13 @@
         }
 
         function startLiveTrackerSync() {
-            window.addEventListener('storage', (e) => {
-                if (e.key === 'abu_kayan_orders') {
-                    const currentTracked = document.getElementById('trackOrderInput').value.trim();
-                    if (currentTracked) {
-                        searchTrackOrder();
-                    }
+            setInterval(() => {
+                const trackPageActive = document.getElementById('trackPage').classList.contains('active');
+                const currentTracked = document.getElementById('trackOrderInput').value.trim();
+                if (trackPageActive && currentTracked) {
+                    searchTrackOrder();
                 }
-            });
+            }, 5000);
         }
 
         function authDeveloper() {
