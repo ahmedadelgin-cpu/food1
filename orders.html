@@ -7,13 +7,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary: #FF5E36;
-            --primary-soft: #FFF3F0;
-            --bg-page: #F8FAFC;
+            --primary: #0077BE;
+            --primary-soft: #E8F5FD;
+            --bg-page: #F3F9FD;
             --card-bg: #FFFFFF;
             --text-dark: #0F172A;
-            --text-muted: #64748B;
-            --border: #E2E8F0;
+            --text-muted: #526D82;
+            --border: #DCEBF5;
         }
 
         * {
@@ -35,6 +35,7 @@
             align-items: center;
             min-height: 100vh;
             padding: 20px;
+            background: linear-gradient(180deg, #0082C8 0%, #1CA4E6 55%, #8AD4F6 100%);
         }
 
         .login-card {
@@ -84,14 +85,15 @@
         #dashboardScreen { display: none; }
 
         header {
-            background: white;
-            border-bottom: 1px solid var(--border);
+            background: linear-gradient(90deg, #0077BE 0%, #0088CE 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
             padding: 16px 5%;
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
             gap: 15px;
+            color: white;
         }
 
         .live-tag {
@@ -120,14 +122,14 @@
         }
 
         .btn-home-link {
-            background: var(--primary-soft);
+            background: rgba(255, 255, 255, 0.96);
             color: var(--primary);
             text-decoration: none;
             padding: 8px 16px;
             border-radius: 10px;
             font-weight: 800;
             font-size: 13.5px;
-            border: 1.5px solid #FFDCD5;
+            border: 1.5px solid rgba(255, 255, 255, 0.6);
             display: inline-flex;
             align-items: center;
             gap: 6px;
@@ -135,9 +137,9 @@
         }
 
         .btn-home-link:hover {
-            background: var(--primary);
-            color: white;
-            border-color: var(--primary);
+            background: #FFFFFF;
+            color: #005B94;
+            border-color: #FFFFFF;
         }
 
         .stats-bar {
@@ -327,7 +329,7 @@
     <div id="dashboardScreen">
         <header>
             <div style="display:flex; align-items:center; gap:15px;">
-                <h2 style="color:var(--primary); font-weight:900;">🍔 مطعم أبو كيان (شاشة المطبخ)</h2>
+                <h2 style="color:#FFFFFF; font-weight:900;">مطعم أبو كيان ⚡ (شاشة المطبخ)</h2>
                 <div class="live-tag">
                     <span class="pulse-dot"></span>
                     متصل بالطلبات لحظياً
