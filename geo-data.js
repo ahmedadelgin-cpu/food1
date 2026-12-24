@@ -584,28 +584,64 @@ export function getDistrictsForCity(code, regionName, cityName) {
   return Array.isArray(arr) ? arr : [];
 }
 
-// Auto-detect country when a user pastes or types an international prefix (+966, 00971, 010...)
-export function detectCountryByPhone(rawValue) {
-  const trimmed = String(rawValue || '').trim();
-  if (!trimmed) return null;
-  let normalized = trimmed.replace(/[\s\-()]/g, '');
-  if (normalized.startsWith('00')) {
-    normalized = '+' + normalized.slice(2);
+// Auto-detect country when a user types or pastes an international prefix (+966, 00971, 9665..., 2010...) or local prefix (010, 05...)
+export function detectCountryByPhone(rawValue, currentCountryCode = 'EG') {
+  const normalizedInput = normalizeArabicDigits(rawValue).trim();
+  if (!normalizedInput) return null;
+  let compact = normalizedInput.replace(/[\s\-()]/g, '');
+  if (compact.startsWith('00')) {
+    compact = '+' + compact.slice(2);
   }
-  if (normalized.startsWith('+')) {
+
+  // 1. Explicit international prefix (+966, +971, +20, 00966...)
+  if (compact.startsWith('+')) {
     const sorted = [...COUNTRIES].sort((a, b) => b.dialCode.length - a.dialCode.length);
     for (const c of sorted) {
-      if (normalized.startsWith(c.dialCode)) {
-        return { country: c, localNumber: normalized.slice(c.dialCode.length) };
+      if (compact.startsWith(c.dialCode)) {
+        const local = compact.slice(c.dialCode.length).replace(/\D/g, '');
+        return { country: c, localNumber: local, reason: 'prefix' };
       }
     }
+    return null;
   }
-  if (/^01[0125]/.test(normalized)) {
-    return { country: getCountryByCode('EG'), localNumber: normalized };
+
+  const digits = compact.replace(/\D/g, '');
+  if (!digits) return null;
+
+  // 2. Bare international calling code typed without + (e.g., 966501234567, 971501234567, 201012345678, 96550123456)
+  // Match 3-digit codes first (966, 971, 965, 974, 973, 968, 962, 964, 970, 961, 963, 967, 218, 216, 213, 212, 249)
+  // then 2-digit codes (20, 90, 44, 49, 33, 39) when total length exceeds a local number starting with those digits.
+  const sortedByDial = [...COUNTRIES].sort((a, b) => b.dialCode.length - a.dialCode.length);
+  for (const c of sortedByDial) {
+    const dialDigits = c.dialCode.replace(/\D/g, '');
+    if (dialDigits.length === 3 && digits.startsWith(dialDigits) && digits.length >= dialDigits.length + 1) {
+      return { country: c, localNumber: digits.slice(dialDigits.length), reason: 'dial' };
+    }
+    if (dialDigits.length === 2 && digits.startsWith(dialDigits) && digits.length >= dialDigits.length + 9) {
+      // Avoid hijacking Tunisian 8-digit numbers starting with 20 or Italian numbers starting with 39
+      if (dialDigits === '20' && !/^201[0125]/.test(digits)) continue;
+      if (dialDigits === '39' && digits.length <= 10) continue;
+      return { country: c, localNumber: digits.slice(dialDigits.length), reason: 'dial' };
+    }
   }
-  if (/^05[0-9]/.test(normalized) && normalized.length >= 10) {
-    return { country: getCountryByCode('SA'), localNumber: normalized };
+
+  // 3. Local mobile prefixes
+  if (/^01[0125]/.test(digits)) {
+    return { country: getCountryByCode('EG'), localNumber: digits, reason: 'local' };
   }
+  if (/^05[0-9]/.test(digits) && !['SA', 'AE', 'PS', 'DZ'].includes(currentCountryCode)) {
+    return { country: getCountryByCode('SA'), localNumber: digits, reason: 'local' };
+  }
+  if (/^07[3-9]/.test(digits) && digits.length === 11 && currentCountryCode !== 'GB') {
+    return { country: getCountryByCode('IQ'), localNumber: digits, reason: 'local' };
+  }
+  if (/^07[789]/.test(digits) && digits.length === 10 && currentCountryCode !== 'GB') {
+    return { country: getCountryByCode('JO'), localNumber: digits, reason: 'local' };
+  }
+  if (/^09[1-5]/.test(digits) && digits.length === 10 && !['SY', 'SD'].includes(currentCountryCode)) {
+    return { country: getCountryByCode('LY'), localNumber: digits, reason: 'local' };
+  }
+
   return null;
 }
 

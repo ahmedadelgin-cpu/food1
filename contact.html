@@ -919,7 +919,14 @@
         function renderPromoCards(list) {
             const grid = document.getElementById('promoCodesGrid');
             if (!grid) return;
-            const promos = list.length > 0 ? list : [...DEFAULT_PROMO_CODES];
+            const promos = Array.isArray(list) ? list : [];
+            if (promos.length === 0) {
+                grid.innerHTML = `
+                    <div style="grid-column:1/-1; background:#FFFFFF; border:1px dashed var(--border); border-radius:18px; padding:26px; text-align:center; color:var(--text-muted); font-size:14.5px; font-weight:700;">
+                        لا توجد أكواد خصم مفعّلة حالياً — تابع هذه الصفحة لأحدث العروض قريباً.
+                    </div>`;
+                return;
+            }
             grid.innerHTML = promos.map((p) => {
                 const code = escapeHtml(String(p.code || '').toUpperCase());
                 const pct = Math.max(1, Math.min(90, Number(p.discountPercent) || 0));

@@ -1806,7 +1806,7 @@
 
                 <!-- كود الخصم -->
                 <div class="promo-row">
-                    <input type="text" id="couponCode" class="drawer-input" placeholder="كود الخصم (مثال: KAYAN2026)" style="text-transform:uppercase;">
+                    <input type="text" id="couponCode" class="drawer-input" placeholder="أدخل كود الخصم إن وجد" style="text-transform:uppercase;">
                     <button type="button" class="promo-apply-btn" onclick="applyPromoCode()">تطبيق</button>
                 </div>
                 <div id="promoStatusMsg" style="display:none; font-size:12px; font-weight:700; margin:-8px 2px 12px; padding:7px 11px; border-radius:10px;"></div>
@@ -1833,7 +1833,7 @@
                             <span id="dialCodeText">+20</span>
                             <span style="font-size:10px; color:#8A786E;">▾</span>
                         </button>
-                        <input type="tel" id="orderCustPhone" class="phone-local-input" inputmode="numeric" maxlength="11" placeholder="01012345678" oninput="handlePhoneInput(this.value)">
+                        <input type="tel" id="orderCustPhone" class="phone-local-input" inputmode="tel" maxlength="18" placeholder="01012345678" oninput="handlePhoneInput(this.value)">
                         <div class="picker-dropdown dial-dd" id="pickerDropdown-dial">
                             <input type="text" class="picker-search" placeholder="ابحث عن الدولة أو الكود..." oninput="filterPickerOptions('dial', this.value)">
                             <div class="picker-list" id="pickerList-dial"></div>
@@ -1841,11 +1841,12 @@
                     </div>
                     <div id="phoneValidationMsg" style="display:none; font-size:11.5px; font-weight:700; margin-top:5px; padding:5px 9px; border-radius:8px;"></div>
                     <div class="phone-meta-row">
-                        <span class="phone-country-badge">
+                        <span class="phone-country-badge" id="phoneMetaBadge">
                             <img class="flag-icon" id="phoneMetaFlag" alt="" style="width:18px; height:12px;">
                             <span id="phoneMetaCountry">مصر (+20)</span>
+                            <span id="phoneAutoTag" style="display:none; background:#DCFCE7; color:#15803D; padding:1px 6px; border-radius:999px; font-size:10px; font-weight:800;">تلقائي ✓</span>
                         </span>
-                        <span id="phoneFormatHint">يدعم الإدخال التلقائي (+966، +971، 010)</span>
+                        <span id="phoneFormatHint">يدعم الكشف التلقائي للدولة (+966، 966، 010)</span>
                     </div>
                 </div>
 
@@ -2232,7 +2233,7 @@
                     const docs = snap.docs
                         .map((d) => ({ id: d.id, ...d.data() }))
                         .filter((p) => p.active === true && p.code);
-                    livePromoCodes = docs.length > 0 ? docs : [...DEFAULT_PROMO_CODES];
+                    livePromoCodes = docs;
                     // إذا كان هناك كود مطبق وتم تعديله أو إيقافه نحدثه
                     if (appliedPromoObj && appliedPromoObj.code) {
                         const match = livePromoCodes.find((p) => String(p.code).toUpperCase() === String(appliedPromoObj.code).toUpperCase());
@@ -2246,10 +2247,12 @@
                         updateCartCounter();
                         refreshCartTotal();
                     }
-                    // تحديث hint للكود الافتراضي
+                    // تحديث hint للكود الفعال إن وجد
                     const couponInput = document.getElementById('couponCode');
-                    if (couponInput && livePromoCodes[0]) {
-                        couponInput.placeholder = `كود الخصم (مثال: ${String(livePromoCodes[0].code).toUpperCase()})`;
+                    if (couponInput) {
+                        couponInput.placeholder = livePromoCodes[0]
+                            ? `كود الخصم (مثال: ${String(livePromoCodes[0].code).toUpperCase()})`
+                            : 'أدخل كود الخصم إن وجد';
                     }
                 },
                 (error) => {
@@ -2580,7 +2583,7 @@
             handleOrderTypeChange();
         }
 
-        function applyDialCountry(code) {
+        function applyDialCountry(code, isAutoDetected = false) {
             const c = getCountryByCode(code);
             selectedDialCode = c.code;
             const flag = getFlagSvg(c.code);
@@ -2588,14 +2591,16 @@
             const metaFlagEl = document.getElementById('phoneMetaFlag');
             const dialText = document.getElementById('dialCodeText');
             const metaCountry = document.getElementById('phoneMetaCountry');
+            const autoTag = document.getElementById('phoneAutoTag');
             const input = document.getElementById('orderCustPhone');
             if (flagEl) flagEl.src = flag;
             if (metaFlagEl) metaFlagEl.src = flag;
             if (dialText) dialText.innerText = c.dialCode;
             if (metaCountry) metaCountry.innerText = `${c.nameAr} (${c.dialCode})`;
+            if (autoTag) autoTag.style.display = isAutoDetected ? 'inline-block' : 'none';
             if (input) {
                 input.placeholder = c.phoneExample;
-                input.maxLength = c.phoneMax;
+                input.maxLength = 18;
                 const cleaned = normalizeArabicDigits(input.value).replace(/\D/g, '').slice(0, c.phoneMax);
                 if (input.value !== cleaned) input.value = cleaned;
                 updatePhoneCounter(cleaned);
@@ -2612,12 +2617,13 @@
                 if (input) input.style.borderColor = '';
                 return;
             }
+            const c = getCountryByCode(selectedDialCode);
             msgEl.style.display = 'block';
             if (res.valid) {
                 msgEl.style.background = '#ECFDF5';
                 msgEl.style.color = '#065F46';
                 msgEl.style.border = '1px solid #A7F3D0';
-                msgEl.innerText = `✓ ${res.message}`;
+                msgEl.innerText = `✓ الرقم تابع لدولة ${c.nameAr} (${c.dialCode}) — صحيح`;
                 if (input) input.style.borderColor = '#16A34A';
             } else {
                 msgEl.style.background = '#FEF2F2';
@@ -2646,25 +2652,47 @@
         function handlePhoneInput(rawVal) {
             const normalized = normalizeArabicDigits(rawVal).trim();
             const input = document.getElementById('orderCustPhone');
+            const autoTag = document.getElementById('phoneAutoTag');
 
-            // السماح بلصق رقم دولي كامل (+966 / 00971) للتحويل التلقائي لدولة الكود
-            if (normalized.match(/^(\+|00)/)) {
-                const detected = detectCountryByPhone(normalized);
-                if (detected) {
-                    const targetMax = detected.country.phoneMax;
-                    const localClean = String(detected.localNumber || '').replace(/\D/g, '').slice(0, targetMax);
-                    applyDialCountry(detected.country.code);
-                    if (input) input.value = localClean;
-                    updatePhoneCounter(localClean);
-                    return;
-                }
+            if (!normalized) {
+                if (autoTag) autoTag.style.display = 'none';
+                updatePhoneCounter('');
+                return;
             }
 
-            // قصر الإدخال على أرقام فقط وبالحد الأقصى المسموح للدولة المختارة
+            // 1. إذا بدأ الرقم بـ + أو 00 ننتظر التعرف على كود الدولة ثم نحول تلقائياً
+            if (normalized.match(/^(\+|00)/)) {
+                const detected = detectCountryByPhone(normalized, selectedDialCode);
+                if (detected) {
+                    const localClean = String(detected.localNumber || '').replace(/\D/g, '').slice(0, detected.country.phoneMax);
+                    applyDialCountry(detected.country.code, true);
+                    if (input) input.value = localClean;
+                    updatePhoneCounter(localClean);
+                } else {
+                    const keepPrefix = normalized.replace(/[^0-9+]/g, '').slice(0, 18);
+                    if (input && input.value !== keepPrefix) input.value = keepPrefix;
+                }
+                return;
+            }
+
+            // 2. الكشف التلقائي عن الدولة من كود الدولة بدون + (مثل 9665... / 9715... / 2010...) أو البادئة المحلية (010 / 05...)
+            const detected = detectCountryByPhone(normalized, selectedDialCode);
+            if (detected && (detected.reason === 'dial' || detected.country.code !== selectedDialCode)) {
+                const localClean = String(detected.localNumber || '').replace(/\D/g, '').slice(0, detected.country.phoneMax);
+                applyDialCountry(detected.country.code, true);
+                if (input && input.value !== localClean) input.value = localClean;
+                updatePhoneCounter(localClean);
+                return;
+            }
+
+            // 3. قصر الإدخال على أرقام فقط وبالحد الأقصى المسموح للدولة المختارة
             const c = getCountryByCode(selectedDialCode);
             const digitsOnly = normalized.replace(/\D/g, '').slice(0, c.phoneMax);
             if (input && input.value !== digitsOnly) {
                 input.value = digitsOnly;
+            }
+            if (detected && detected.country.code === selectedDialCode && autoTag) {
+                autoTag.style.display = 'inline-block';
             }
             updatePhoneCounter(digitsOnly);
         }

@@ -1431,7 +1431,7 @@
             </div>
             <div class="form-field">
                 <label>كود الخصم (حروف إنجليزية وأرقام فقط، بدون مسافات)</label>
-                <input type="text" id="promoCodeInput" maxlength="24" dir="ltr" style="text-transform:uppercase;" placeholder="مثال: KAYAN2026">
+                <input type="text" id="promoCodeInput" maxlength="24" dir="ltr" style="text-transform:uppercase;" placeholder="مثال: WELCOME15">
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
                 <div class="form-field">
@@ -2354,14 +2354,14 @@
         function renderAdminPromos() {
             const badge = document.getElementById('tabPromosBadge');
             const grid = document.getElementById('adminPromosGrid');
-            if (badge) badge.innerText = String(promoCodesCache.length || DEFAULT_PROMO_CODES.length);
+            if (badge) badge.innerText = String(promoCodesCache.length);
             if (!grid) return;
 
             if (promoCodesCache.length === 0) {
                 grid.innerHTML = `
                     <div class="empty-state" style="grid-column:1/-1; padding:32px;">
-                        <p style="font-size:15px; font-weight:800; color:var(--text-dark); margin-bottom:6px;">لا توجد أكواد خصم مضافة في قاعدة البيانات بعد</p>
-                        <p style="font-size:13px;">يعمل حالياً الكود الافتراضي <strong>${escapeHtml(DEFAULT_PROMO_CODES[0].code)}</strong> بخصم ${DEFAULT_PROMO_CODES[0].discountPercent}%. اضغط «إضافة كود خصم جديد» لإنشاء أكوادك الخاصة.</p>
+                        <p style="font-size:15px; font-weight:800; color:var(--text-dark); margin-bottom:6px;">لا توجد أكواد خصم مضافة حالياً</p>
+                        <p style="font-size:13px;">اضغط «إضافة كود خصم جديد» لإنشاء أكواد الخصم الخاصة بمطعمك وتفعيلها في السلة وصفحة العروض.</p>
                     </div>`;
                 return;
             }

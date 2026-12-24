@@ -204,16 +204,7 @@ export const DEFAULT_STORE_SETTINGS = Object.freeze({
   tiktokUrl: '',
 });
 
-export const DEFAULT_PROMO_CODES = Object.freeze([
-  {
-    code: 'KAYAN2026',
-    discountPercent: 20,
-    minOrder: 0,
-    label: 'خصم ترحيبي خاص على جميع أصناف المنيو',
-    active: true,
-    isDefault: true,
-  },
-]);
+export const DEFAULT_PROMO_CODES = Object.freeze([]);
 
 export {
   collection,
