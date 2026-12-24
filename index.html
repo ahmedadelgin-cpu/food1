@@ -1492,30 +1492,45 @@
             renderFullMenu();
         }
 
-        async function loadMenuFromFirestore() {
-            try {
-                const [customSnap, hiddenSnap] = await Promise.all([
-                    getDocs(query(collection(db, 'menuItems'), where('active', '==', true), limit(100))),
-                    getDocs(query(collection(db, 'menuHidden'), where('hidden', '==', true), limit(100))),
-                ]);
+        let unsubscribeMenuItems = null;
+        let unsubscribeMenuHidden = null;
 
-                customMenuItems = customSnap.docs.map(d => {
-                    const data = d.data();
-                    return {
-                        id: d.id,
-                        isCustom: true,
-                        name: String(data.name || ''),
-                        category: String(data.category || ''),
-                        price: Number(data.price) || 0,
-                        desc: String(data.desc || ''),
-                        img: safeImageUrl(data.img),
-                    };
-                });
-                hiddenMenuIds = new Set(hiddenSnap.docs.map(d => String(d.data().itemId || d.id)));
-                rebuildMenuData();
-            } catch (error) {
-                console.warn('Could not load Firestore menu customizations:', error);
-            }
+        function startMenuRealtimeSync() {
+            if (unsubscribeMenuItems) unsubscribeMenuItems();
+            if (unsubscribeMenuHidden) unsubscribeMenuHidden();
+
+            unsubscribeMenuItems = onSnapshot(
+                query(collection(db, 'menuItems'), where('active', '==', true), limit(100)),
+                (customSnap) => {
+                    customMenuItems = customSnap.docs.map(d => {
+                        const data = d.data();
+                        return {
+                            id: d.id,
+                            isCustom: true,
+                            name: String(data.name || ''),
+                            category: String(data.category || ''),
+                            price: Number(data.price) || 0,
+                            desc: String(data.desc || ''),
+                            img: safeImageUrl(data.img),
+                        };
+                    });
+                    rebuildMenuData();
+                },
+                (error) => {
+                    console.warn('Could not sync Firestore menuItems:', error);
+                },
+            );
+
+            unsubscribeMenuHidden = onSnapshot(
+                query(collection(db, 'menuHidden'), where('hidden', '==', true), limit(100)),
+                (hiddenSnap) => {
+                    hiddenMenuIds = new Set(hiddenSnap.docs.map(d => String(d.data().itemId || d.id)));
+                    rebuildMenuData();
+                },
+                (error) => {
+                    console.warn('Could not sync Firestore menuHidden:', error);
+                },
+            );
         }
 
         function updateAuthHeaderUI() {
@@ -1605,7 +1620,7 @@
         renderFeaturedHome();
         renderFullMenu();
         updateCartCounter();
-        loadMenuFromFirestore();
+        startMenuRealtimeSync();
 
         function switchPage(page) {
             document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
@@ -2151,7 +2166,7 @@
             const img = safeImageUrl(rawUrl);
 
             try {
-                const docRef = await addDoc(collection(db, 'menuItems'), {
+                await addDoc(collection(db, 'menuItems'), {
                     name,
                     category,
                     price,
@@ -2162,17 +2177,6 @@
                     createdAt: serverTimestamp(),
                     updatedAt: serverTimestamp(),
                 });
-
-                customMenuItems.unshift({
-                    id: docRef.id,
-                    isCustom: true,
-                    name,
-                    category,
-                    price,
-                    desc,
-                    img,
-                });
-                rebuildMenuData();
             } catch (error) {
                 alert('حدث خطأ أثناء حفظ الصنف.');
                 handleFirestoreError(error, OperationType.CREATE, 'menuItems');
@@ -2203,7 +2207,6 @@
             try {
                 if (target.isCustom) {
                     await deleteDoc(doc(db, 'menuItems', String(target.id)));
-                    customMenuItems = customMenuItems.filter(i => String(i.id) !== String(target.id));
                 } else {
                     const idStr = String(target.id);
                     await setDoc(doc(db, 'menuHidden', idStr), {
@@ -2212,9 +2215,7 @@
                         updatedBy: currentUser.uid,
                         updatedAt: serverTimestamp(),
                     });
-                    hiddenMenuIds.add(idStr);
                 }
-                rebuildMenuData();
             } catch (error) {
                 alert('حدث خطأ أثناء حذف الصنف.');
                 handleFirestoreError(error, OperationType.DELETE, target.isCustom ? `menuItems/${target.id}` : `menuHidden/${target.id}`);
