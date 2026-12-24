@@ -1658,6 +1658,28 @@
             }, 60);
         }
 
+        function getFoodFallbackImage(category) {
+            const cat = String(category || '');
+            let emoji = '🍽️';
+            let bg1 = '#FFF1E8';
+            let bg2 = '#FDE3D1';
+            if (cat.includes('برجر')) { emoji = '🍔'; bg1 = '#FFF0E6'; bg2 = '#FCD9C2'; }
+            else if (cat.includes('دجاج')) { emoji = '🍗'; bg1 = '#FFF6E5'; bg2 = '#FDE3B3'; }
+            else if (cat.includes('وجبات') || cat.includes('جريل') || cat.includes('مشويات')) { emoji = '🥩'; bg1 = '#FCECE8'; bg2 = '#F6C9BF'; }
+            else if (cat.includes('بيتزا')) { emoji = '🍕'; bg1 = '#FFF4E6'; bg2 = '#FAD7B8'; }
+            else if (cat.includes('موهيتو')) { emoji = '🍹'; bg1 = '#ECFAF2'; bg2 = '#C9F0DA'; }
+            else if (cat.includes('عصائر')) { emoji = '🥤'; bg1 = '#FFF1EE'; bg2 = '#FCD2C7'; }
+            else if (cat.includes('غازية') || cat.includes('ساخنة')) { emoji = '☕'; bg1 = '#F5EFEA'; bg2 = '#E6D6C8'; }
+
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect width="400" height="260" fill="url(#g)"/><circle cx="200" cy="120" r="56" fill="#FFFFFF" fill-opacity="0.72"/><text x="200" y="139" text-anchor="middle" font-size="56">${emoji}</text><text x="200" y="212" text-anchor="middle" font-family="Tajawal, Arial, sans-serif" font-size="18" font-weight="700" fill="#8F1D0E">مطعم أبو كيان</text></svg>`;
+            return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        }
+
+        function handleFoodImgError(imgEl) {
+            imgEl.onerror = null;
+            imgEl.src = getFoodFallbackImage(imgEl.dataset.cat);
+        }
+
         function renderHeroShowcase() {
             const showcase = document.getElementById('heroShowcaseGrid');
             if (!showcase) return;
@@ -1665,10 +1687,11 @@
             menuData.slice(0, 4).forEach(item => {
                 const safeId = escapeHtml(String(item.id));
                 const safeName = escapeHtml(item.name);
+                const safeCat = escapeHtml(item.category);
                 const safeImg = escapeHtml(safeImageUrl(item.img));
                 showcase.innerHTML += `
                     <div class="showcase-card" data-item-id="${safeId}" onclick="openCustomizeModal(this.dataset.itemId)">
-                        <img src="${safeImg}" alt="${safeName}" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600'">
+                        <img src="${safeImg}" alt="${safeName}" data-cat="${safeCat}" onerror="handleFoodImgError(this)">
                         <div class="showcase-caption">${safeName}</div>
                     </div>
                 `;
@@ -1716,7 +1739,7 @@
             return `
                 <div class="food-card">
                     ${isDevAuthorized ? `<button class="dev-delete-tag" style="display:block;" data-item-id="${safeId}" onclick="deleteFoodItem(this.dataset.itemId)">🗑️ حذف</button>` : ''}
-                    <img src="${safeImg}" alt="${safeName}" class="food-img" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600'">
+                    <img src="${safeImg}" alt="${safeName}" class="food-img" data-cat="${safeCat}" onerror="handleFoodImgError(this)">
                     <div class="food-card-body">
                         <div>
                             <span class="category-tag">${safeCat}</span>
@@ -2250,6 +2273,7 @@
             closeModal,
             handleCustomerGoogleAuth,
             scrollToFeatured,
+            handleFoodImgError,
         });
     </script>
 </body>
