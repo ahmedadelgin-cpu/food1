@@ -42,6 +42,31 @@ export const ORDER_STATUS_COOKING = 'جاري التحضير في المطبخ �
 export const ORDER_STATUS_DELIVERY = 'خرج مع الدليفري 🛵';
 export const ORDER_STATUS_DONE = 'تم التسليم بنجاح ✅';
 export const ORDER_STATUS_CANCELLED = 'ملغي ❌';
+export const DELIVERY_FEE_STANDARD_CANCEL = 20;
+export const DELIVERY_FEE_TURBO_CANCEL = 25;
+
+export function isPickupOrDineIn(order) {
+  const addr = String(order?.customerAddress || '').trim();
+  const pm = String(order?.paymentMethod || '').trim();
+  return addr === 'استلام من الفرع' || addr === 'تناول في الصالة' ||
+    pm.includes('استلام من الفرع') || pm.includes('تناول في الصالة');
+}
+
+export function calculateCancellationDetails(order) {
+  const total = Math.max(0, Number(order?.totalAmount) || 0);
+  if (isPickupOrDineIn(order)) {
+    return { cancellationFee: 0, refundAmount: total, isDelivery: false };
+  }
+  const baseFee = order?.deliverySpeed === 'turbo'
+    ? DELIVERY_FEE_TURBO_CANCEL
+    : DELIVERY_FEE_STANDARD_CANCEL;
+  const cancellationFee = Math.min(total, baseFee);
+  return {
+    cancellationFee,
+    refundAmount: Math.max(0, total - cancellationFee),
+    isDelivery: true,
+  };
+}
 
 export const OperationType = Object.freeze({
   CREATE: 'create',

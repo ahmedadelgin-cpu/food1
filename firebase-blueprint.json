@@ -138,7 +138,7 @@
         },
         "cancellationFee": {
           "type": "number",
-          "description": "Cancellation fee (0 when cancelled)."
+          "description": "Delivery fee charged to the customer on cancellation (20 EGP standard delivery, 25 EGP turbo VIP, 0 for pickup/dine-in)."
         },
         "refundAmount": {
           "type": "number",

@@ -105,9 +105,22 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt;
     }
 
+    function isPickupOrder(data) {
+      return data.customerAddress in ['استلام من الفرع', 'تناول في الصالة'] ||
+        data.paymentMethod.matches('.*(استلام من الفرع|تناول في الصالة).*');
+    }
+
+    function expectedDeliveryCancelFee(data) {
+      return isPickupOrder(data)
+        ? 0
+        : (data.deliverySpeed == 'turbo'
+            ? (data.totalAmount < 25 ? data.totalAmount : 25)
+            : (data.totalAmount < 20 ? data.totalAmount : 20));
+    }
+
     function isValidCancellationMath() {
-      return incoming().cancellationFee == 0 &&
-        incoming().refundAmount == existing().totalAmount;
+      return incoming().cancellationFee == expectedDeliveryCancelFee(existing()) &&
+        incoming().refundAmount == existing().totalAmount - incoming().cancellationFee;
     }
 
     function isValidMenuCategory(cat) {

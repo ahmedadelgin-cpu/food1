@@ -1359,7 +1359,7 @@
                 </select>
             </div>
             <p id="editOrderCancelNote" style="font-size:12.5px; color:var(--text-muted); margin-bottom:16px; line-height:1.6;">
-                عند اختيار الإلغاء يتم إلغاء الطلب بالكامل بدون أي خصم أو رسوم.
+                عند اختيار الإلغاء لطلبات الدليفري، يتحمل العميل رسوم التوصيل (20 ج.م للتوصيل العادي / 25 ج.م للصاروخي VIP). لا توجد رسوم على طلبات الاستلام من الفرع أو الصالة.
             </p>
             <div style="display:flex; gap:10px; justify-content:flex-end;">
                 <button class="btn-outline" onclick="closeModal('orderEditModal')">إلغاء</button>
@@ -1491,6 +1491,7 @@
             ORDER_STATUS_DELIVERY,
             ORDER_STATUS_DONE,
             ORDER_STATUS_CANCELLED,
+            calculateCancellationDetails,
             DEFAULT_STORE_SETTINGS,
             DEFAULT_PROMO_CODES,
             safeExternalUrl,
@@ -1950,9 +1951,11 @@
             const ord = ordersCache.find((o) => o.id === docId);
             if (!ord) return;
             const isCancel = newStatus === ORDER_STATUS_CANCELLED || String(newStatus).includes('ملغي');
-            const total = Number(ord.totalAmount) || 0;
-            const cancellationFee = 0;
-            const refundAmount = isCancel ? total : 0;
+            const cancelInfo = isCancel
+                ? calculateCancellationDetails(ord)
+                : { cancellationFee: 0, refundAmount: 0 };
+            const cancellationFee = cancelInfo.cancellationFee;
+            const refundAmount = cancelInfo.refundAmount;
             try {
                 await updateDoc(doc(db, 'orders', docId), {
                     status: newStatus,
@@ -1989,7 +1992,9 @@
                 ` : ''}
                 ${isCancelled ? `
                     <div style="margin-top:12px; padding:10px 12px; border-radius:10px; background:var(--danger-soft); border:1px solid #FCA5A5; color:#991B1B; font-size:13px;">
-                        تم إلغاء الطلب — المبلغ المسترد للعميل: <strong>${Number(ord.refundAmount || ord.totalAmount || 0).toFixed(0)} ج.م</strong>
+                        ${Number(ord.cancellationFee || 0) > 0
+                            ? `تم إلغاء الطلب — رسوم الدليفري على العميل: <strong>${Number(ord.cancellationFee || 0).toFixed(0)} ج.م</strong> · المبلغ المسترد: <strong>${Number(ord.refundAmount || 0).toFixed(0)} ج.م</strong>`
+                            : `تم إلغاء الطلب — المبلغ المسترد للعميل: <strong>${Number(ord.refundAmount ?? ord.totalAmount ?? 0).toFixed(0)} ج.م</strong>`}
                     </div>
                 ` : ''}
                 <div style="margin-top:14px;">
