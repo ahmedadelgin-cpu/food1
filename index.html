@@ -4,6 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>مطعم أبو كيان | الطعم الأصيل 2026</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://www.themealdb.com" crossorigin>
+    <link rel="preconnect" href="https://www.thecocktaildb.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="dns-prefetch" href="https://www.themealdb.com">
+    <link rel="dns-prefetch" href="https://www.thecocktaildb.com">
+    <link rel="modulepreload" href="/firebase-client.js">
+    <link rel="modulepreload" href="/catalog-data.js">
+    <link rel="modulepreload" href="/geo-data.js">
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -27,12 +37,15 @@
             --shadow-hover: 0 16px 34px rgba(200, 50, 26, 0.16);
         }
 
+        html {
+            scroll-behavior: smooth;
+        }
+
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
             font-family: 'Tajawal', sans-serif;
-            scroll-behavior: smooth;
         }
 
         body {
@@ -602,10 +615,37 @@
             overflow: hidden;
             box-shadow: var(--shadow-sm);
             border: 1px solid var(--border);
-            transition: 0.3s ease;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
             position: relative;
             display: flex;
             flex-direction: column;
+            content-visibility: auto;
+            contain-intrinsic-size: 320px;
+        }
+
+        .load-more-wrap {
+            max-width: 1220px;
+            margin: 0 auto 48px;
+            padding: 0 5%;
+            text-align: center;
+        }
+
+        .load-more-btn {
+            background: linear-gradient(135deg, #D93A1E 0%, #9E2411 100%);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 999px;
+            padding: 13px 30px;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(158, 36, 17, 0.25);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .load-more-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(158, 36, 17, 0.34);
         }
 
         .food-card:hover {
@@ -1666,7 +1706,7 @@
             <h1 style="font-size: 32px; font-weight: 900;">قائمة طعام ومشروبات أبو كيان 📖</h1>
             <p style="color: var(--text-muted); font-size: 14px; margin-top: 5px;"><span id="menuHeaderTotal">420</span> صنفاً حقيقياً متوفراً وموزعاً على 7 أقسام رئيسية</p>
             <div class="search-bar-wrap">
-                <input type="text" id="foodSearchInput" class="search-input" placeholder="🔍 ابحث عن أي صنف، أكلة، مشروب، أو صوص..." onkeyup="filterFoods()">
+                <input type="text" id="foodSearchInput" class="search-input" placeholder="🔍 ابحث عن أي صنف، أكلة، مشروب، أو صوص..." oninput="filterFoods()">
             </div>
         </div>
 
@@ -1682,6 +1722,7 @@
         </div>
 
         <div class="food-grid" id="allMenuGrid"></div>
+        <div class="load-more-wrap" id="menuLoadMoreWrap" style="display:none;"></div>
     </div>
 
     <!-- 3. متابعة الطلب -->
@@ -2146,6 +2187,7 @@
             checkIsAdmin,
             escapeHtml,
             safeImageUrl,
+            optimizeFoodImageUrl,
             collection,
             doc,
             addDoc,
@@ -2223,11 +2265,32 @@
             });
         }
 
+        let menuRebuildTimer = null;
+        let menuNeedsRender = true;
+        const MENU_PAGE_SIZE = 24;
+        let menuVisibleCount = MENU_PAGE_SIZE;
+        let lastFilteredMenu = [];
+        let filterDebounceTimer = null;
+
+        function scheduleRebuildMenuData() {
+            if (menuRebuildTimer) clearTimeout(menuRebuildTimer);
+            menuRebuildTimer = setTimeout(() => {
+                menuRebuildTimer = null;
+                rebuildMenuData();
+            }, 60);
+        }
+
         function rebuildMenuData() {
             menuData = mergeMenuCatalog(BASE_MENU_ITEMS, customMenuItems, hiddenMenuIds);
             updateMenuCountsUI();
             renderFeaturedHome();
-            renderFullMenu();
+            const menuPageEl = document.getElementById('menuPage');
+            if (menuPageEl && menuPageEl.classList.contains('active')) {
+                menuNeedsRender = false;
+                renderFullMenu(false);
+            } else {
+                menuNeedsRender = true;
+            }
         }
 
         let unsubscribeMenuItems = null;
@@ -2251,7 +2314,7 @@
                             img: safeImageUrl(data.img) || getFoodFallbackImage(data.category),
                         };
                     });
-                    rebuildMenuData();
+                    scheduleRebuildMenuData();
                 },
                 (error) => {
                     console.warn('Could not sync Firestore menuItems:', error);
@@ -2262,7 +2325,7 @@
                 query(collection(db, 'menuHidden'), where('hidden', '==', true), limit(500)),
                 (hiddenSnap) => {
                     hiddenMenuIds = new Set(hiddenSnap.docs.map((d) => String(d.data().itemId || d.id)));
-                    rebuildMenuData();
+                    scheduleRebuildMenuData();
                 },
                 (error) => {
                     console.warn('Could not sync Firestore menuHidden:', error);
@@ -2423,7 +2486,6 @@
 
         updateMenuCountsUI();
         renderFeaturedHome();
-        renderFullMenu();
         updateCartCounter();
         startMenuRealtimeSync();
 
@@ -2437,7 +2499,10 @@
             } else if (page === 'menu') {
                 document.getElementById('menuPage').classList.add('active');
                 document.getElementById('nav-menu').classList.add('active');
-                renderFullMenu();
+                if (menuNeedsRender) {
+                    menuNeedsRender = false;
+                    renderFullMenu(true);
+                }
             } else if (page === 'track') {
                 document.getElementById('trackPage').classList.add('active');
                 document.getElementById('nav-track').classList.add('active');
@@ -2480,6 +2545,12 @@
         }
 
         function handleFoodImgError(imgEl) {
+            const currentSrc = imgEl.getAttribute('src') || '';
+            if (!imgEl.dataset.retriedFull && /\/(small|medium)$/i.test(currentSrc)) {
+                imgEl.dataset.retriedFull = '1';
+                imgEl.src = currentSrc.replace(/\/(small|medium)$/i, '');
+                return;
+            }
             imgEl.onerror = null;
             imgEl.src = getFoodFallbackImage(imgEl.dataset.cat);
         }
@@ -2487,51 +2558,78 @@
         function renderHeroShowcase() {
             const showcase = document.getElementById('heroShowcaseGrid');
             if (!showcase) return;
-            showcase.innerHTML = '';
-            menuData.slice(0, 4).forEach(item => {
+            showcase.innerHTML = menuData.slice(0, 4).map((item, idx) => {
                 const safeId = escapeHtml(String(item.id));
                 const safeName = escapeHtml(item.name);
                 const safeCat = escapeHtml(item.category);
-                const safeImg = escapeHtml(safeImageUrl(item.img));
-                showcase.innerHTML += `
+                const safeImg = escapeHtml(optimizeFoodImageUrl(item.img, 'medium'));
+                const prio = idx < 2 ? 'fetchpriority="high"' : '';
+                return `
                     <div class="showcase-card" data-item-id="${safeId}" onclick="openCustomizeModal(this.dataset.itemId)">
-                        <img src="${safeImg}" alt="${safeName}" data-cat="${safeCat}" loading="lazy" onerror="handleFoodImgError(this)">
+                        <img src="${safeImg}" alt="${safeName}" data-cat="${safeCat}" decoding="async" ${prio} onerror="handleFoodImgError(this)">
                         <div class="showcase-caption">${safeName}</div>
                     </div>
                 `;
-            });
+            }).join('');
         }
 
         function renderFeaturedHome() {
             renderHeroShowcase();
             const grid = document.getElementById('featuredGrid');
-            grid.innerHTML = '';
-            menuData.slice(0, 4).forEach(item => {
-                grid.innerHTML += createFoodCardHTML(item);
-            });
+            if (!grid) return;
+            grid.innerHTML = menuData.slice(0, 4).map(createFoodCardHTML).join('');
         }
 
-        function renderFullMenu() {
-            const grid = document.getElementById('allMenuGrid');
-            grid.innerHTML = '';
+        function updateMenuLoadMoreUI() {
+            const wrap = document.getElementById('menuLoadMoreWrap');
+            if (!wrap) return;
+            const remaining = lastFilteredMenu.length - menuVisibleCount;
+            if (remaining > 0) {
+                wrap.style.display = 'block';
+                wrap.innerHTML = `<button type="button" class="load-more-btn" onclick="loadMoreMenuItems()">عرض المزيد من الأصناف (متبقي ${remaining} صنف) ↓</button>`;
+            } else {
+                wrap.style.display = 'none';
+                wrap.innerHTML = '';
+            }
+        }
 
-            let list = currentMenuCategory === 'الكل' 
-                ? menuData 
+        function renderFullMenu(resetLimit = true) {
+            const grid = document.getElementById('allMenuGrid');
+            if (!grid) return;
+            if (resetLimit) menuVisibleCount = MENU_PAGE_SIZE;
+
+            let list = currentMenuCategory === 'الكل'
+                ? menuData
                 : menuData.filter(i => i.category === currentMenuCategory);
 
-            const query = document.getElementById('foodSearchInput')?.value.toLowerCase().trim();
+            const query = (document.getElementById('foodSearchInput')?.value || '').toLowerCase().trim();
             if (query) {
-                list = list.filter(i => i.name.toLowerCase().includes(query) || i.desc.toLowerCase().includes(query));
+                list = list.filter(i => i.name.toLowerCase().includes(query) || (i.desc || '').toLowerCase().includes(query));
             }
 
-            if(list.length === 0) {
+            lastFilteredMenu = list;
+
+            if (list.length === 0) {
                 grid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding: 40px; color: var(--text-muted);">عذراً، لم نجد أي صنف مطابق لبحثك!</div>`;
+                updateMenuLoadMoreUI();
                 return;
             }
 
-            list.forEach(item => {
-                grid.innerHTML += createFoodCardHTML(item);
-            });
+            const slice = list.slice(0, menuVisibleCount);
+            grid.innerHTML = slice.map(createFoodCardHTML).join('');
+            updateMenuLoadMoreUI();
+        }
+
+        function loadMoreMenuItems() {
+            const grid = document.getElementById('allMenuGrid');
+            if (!grid) return;
+            const prevCount = menuVisibleCount;
+            menuVisibleCount = Math.min(lastFilteredMenu.length, menuVisibleCount + MENU_PAGE_SIZE);
+            const nextSlice = lastFilteredMenu.slice(prevCount, menuVisibleCount);
+            if (nextSlice.length > 0) {
+                grid.insertAdjacentHTML('beforeend', nextSlice.map(createFoodCardHTML).join(''));
+            }
+            updateMenuLoadMoreUI();
         }
 
         function createFoodCardHTML(item) {
@@ -2539,11 +2637,11 @@
             const safeName = escapeHtml(item.name);
             const safeCat = escapeHtml(item.category);
             const safeDesc = escapeHtml(item.desc);
-            const safeImg = escapeHtml(safeImageUrl(item.img));
+            const safeImg = escapeHtml(optimizeFoodImageUrl(item.img, 'medium'));
             return `
                 <div class="food-card">
                     <div class="food-img-wrap" data-item-id="${safeId}" onclick="openCustomizeModal(this.dataset.itemId)">
-                        <img src="${safeImg}" alt="${safeName}" class="food-img" data-cat="${safeCat}" loading="lazy" onerror="handleFoodImgError(this)">
+                        <img src="${safeImg}" alt="${safeName}" class="food-img" data-cat="${safeCat}" loading="lazy" decoding="async" onerror="handleFoodImgError(this)">
                     </div>
                     <div class="food-card-body">
                         <div>
@@ -2571,10 +2669,18 @@
                 }
             });
 
-            renderFullMenu();
+            menuNeedsRender = false;
+            renderFullMenu(true);
         }
 
-        function filterFoods() { renderFullMenu(); }
+        function filterFoods() {
+            if (filterDebounceTimer) clearTimeout(filterDebounceTimer);
+            filterDebounceTimer = setTimeout(() => {
+                filterDebounceTimer = null;
+                menuNeedsRender = false;
+                renderFullMenu(true);
+            }, 150);
+        }
 
         const FOOD_REMOVAL_OPTIONS = [
             'بدون طماطم',
@@ -2646,7 +2752,8 @@
 
             const imgEl = document.getElementById('customItemImg');
             imgEl.dataset.cat = currentCustomItem.category;
-            imgEl.src = safeImageUrl(currentCustomItem.img);
+            delete imgEl.dataset.retriedFull;
+            imgEl.src = optimizeFoodImageUrl(currentCustomItem.img, 'medium');
             document.getElementById('customItemName').innerText = currentCustomItem.name;
             document.getElementById('customItemDesc').innerText = currentCustomItem.desc || '';
             document.getElementById('customItemBasePrice').innerText = `السعر الأساسي: ${currentCustomItem.price} ج.م`;
@@ -3186,11 +3293,11 @@
             listDiv.innerHTML = userCart.map((item, idx) => {
                 const qty = Number(item.qty) || 1;
                 const lineTotal = (Number(item.price) || 0) * qty;
-                const imgSrc = escapeHtml(safeImageUrl(item.img) || getFoodFallbackImage(item.category));
+                const imgSrc = escapeHtml(optimizeFoodImageUrl(item.img, 'small') || getFoodFallbackImage(item.category));
                 const safeCat = escapeHtml(item.category || '');
                 return `
                     <div class="cart-item-row">
-                        <img src="${imgSrc}" alt="${escapeHtml(item.name)}" data-cat="${safeCat}" class="cart-item-thumb" onerror="handleFoodImgError(this)">
+                        <img src="${imgSrc}" alt="${escapeHtml(item.name)}" data-cat="${safeCat}" class="cart-item-thumb" loading="lazy" decoding="async" onerror="handleFoodImgError(this)">
                         <div class="cart-item-info">
                             <div class="cart-item-name">${escapeHtml(item.name)}</div>
                             ${item.addonsText ? `<div class="cart-item-meta">${escapeHtml(item.addonsText)}</div>` : ''}
@@ -3666,6 +3773,7 @@
             goToMenuCategory,
             selectMenuCategory,
             filterFoods,
+            loadMoreMenuItems,
             openCustomizeModal,
             changeAddonQty,
             toggleRemovalOption,

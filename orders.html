@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>لوحة طلبات المطعم وإدارة المنيو | مطعم أبو كيان</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://www.themealdb.com" crossorigin>
+    <link rel="preconnect" href="https://www.thecocktaildb.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="modulepreload" href="/firebase-client.js">
+    <link rel="modulepreload" href="/catalog-data.js">
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -661,6 +668,8 @@
             display: flex;
             flex-direction: column;
             transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+            content-visibility: auto;
+            contain-intrinsic-size: 310px;
         }
 
         .product-card:hover {
@@ -1027,9 +1036,87 @@
             transform: translateX(-50%) translateY(0);
         }
 
+        .edit-order-box {
+            max-width: 740px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .edit-order-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .edit-order-grid .full {
+            grid-column: 1 / -1;
+        }
+
+        .edit-items-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .edit-item-row {
+            background: #FFFDFB;
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            padding: 12px;
+            display: grid;
+            grid-template-columns: 1.5fr 110px auto;
+            gap: 8px;
+            align-items: end;
+        }
+
+        .edit-item-row .full-row {
+            grid-column: 1 / -1;
+        }
+
+        .edit-item-row input {
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 8px 10px;
+            font-size: 13px;
+            background: #FFFFFF;
+            outline: none;
+        }
+
+        .edit-item-row input:focus {
+            border-color: var(--primary);
+        }
+
+        .edit-item-row label {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 800;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .edit-total-box {
+            background: var(--primary-soft);
+            border: 1.5px solid #F3C4B0;
+            border-radius: 14px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 12px 0;
+        }
+
         @media (max-width: 720px) {
-            .admin-settings-grid {
+            .admin-settings-grid,
+            .edit-order-grid {
                 grid-template-columns: 1fr;
+            }
+            .edit-item-row {
+                grid-template-columns: 1fr 1fr;
             }
         }
 
@@ -1248,6 +1335,7 @@
                 <div class="cat-pills-bar" id="productCatPills"></div>
 
                 <div class="products-grid" id="productsGrid"></div>
+                <div id="productsLoadMoreWrap" style="display:none; text-align:center; padding:6px 20px 26px;"></div>
             </section>
 
             <!-- التبويب الثالث: إدارة أكواد الخصم -->
@@ -1341,29 +1429,86 @@
         </div>
     </div>
 
-    <!-- نافذة تعديل حالة الطلب -->
+    <!-- نافذة تعديل الطلب بالكامل -->
     <div class="modal-backdrop" id="orderEditModal" onclick="if(event.target===this) closeModal('orderEditModal')">
-        <div class="modal-box">
+        <div class="modal-box edit-order-box">
             <div class="modal-header">
-                <h3 id="editOrderModalTitle">تعديل حالة الطلب</h3>
+                <h3 id="editOrderModalTitle">تعديل الطلب بالكامل</h3>
                 <button class="modal-close" onclick="closeModal('orderEditModal')">✕</button>
             </div>
-            <div class="form-field">
-                <label>مرحلة التحضير الحالية</label>
-                <select id="editOrderStatusSelect">
-                    <option value="قيد الانتظار ⏳">⏳ قيد الانتظار</option>
-                    <option value="جاري التحضير في المطبخ 👨‍🍳">👨‍🍳 جاري التحضير في المطبخ</option>
-                    <option value="خرج مع الدليفري 🛵">🛵 خرج مع الدليفري</option>
-                    <option value="تم التسليم بنجاح ✅">✅ تم التسليم بنجاح</option>
-                    <option value="ملغي ❌">❌ ملغي</option>
-                </select>
+
+            <div class="edit-order-grid">
+                <div class="form-field">
+                    <label>مرحلة التحضير / الحالة</label>
+                    <select id="editOrderStatusSelect" onchange="recalcEditOrderSummary()">
+                        <option value="قيد الانتظار ⏳">⏳ قيد الانتظار</option>
+                        <option value="جاري التحضير في المطبخ 👨‍🍳">👨‍🍳 جاري التحضير في المطبخ</option>
+                        <option value="خرج مع الدليفري 🛵">🛵 خرج مع الدليفري</option>
+                        <option value="تم التسليم بنجاح ✅">✅ تم التسليم بنجاح</option>
+                        <option value="ملغي ❌">❌ ملغي</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label>سرعة التوصيل</label>
+                    <select id="editOrderSpeedSelect" onchange="recalcEditOrderSummary()">
+                        <option value="standard">🛵 توصيل عادي</option>
+                        <option value="turbo">🚀 صاروخي VIP (+25 ج.م)</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label>اسم العميل</label>
+                    <input type="text" id="editOrderCustName" maxlength="80" placeholder="اسم العميل بالكامل">
+                </div>
+
+                <div class="form-field">
+                    <label>رقم الهاتف</label>
+                    <input type="tel" id="editOrderCustPhone" maxlength="20" dir="ltr" placeholder="+20 01012345678">
+                </div>
+
+                <div class="form-field full">
+                    <label>العنوان / نوع الاستلام</label>
+                    <input type="text" id="editOrderCustAddress" maxlength="200" placeholder="عنوان التوصيل أو: استلام من الفرع / تناول في الصالة" oninput="recalcEditOrderSummary()">
+                </div>
+
+                <div class="form-field full">
+                    <label>طريقة الدفع ونوع الطلب</label>
+                    <input type="text" id="editOrderPaymentMethod" maxlength="100" placeholder="مثال: توصيل دليفري · كاش عند الاستلام" oninput="recalcEditOrderSummary()">
+                </div>
             </div>
-            <p id="editOrderCancelNote" style="font-size:12.5px; color:var(--text-muted); margin-bottom:16px; line-height:1.6;">
+
+            <div style="margin-top:8px; padding-top:12px; border-top:1px dashed var(--border);">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+                    <strong style="font-size:14.5px;">🍽️ أصناف وملاحظات الطلب (<span id="editOrderItemsCount">0</span>/25)</strong>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <select id="editOrderMenuPicker" class="filter-select" style="max-width:240px; padding:7px 10px; font-size:12.5px;"></select>
+                        <button type="button" class="act-btn act-details" onclick="addMenuItemToEditOrder()">➕ من المنيو</button>
+                        <button type="button" class="act-btn act-edit" onclick="addCustomItemToEditOrder()">➕ صنف مخصص</button>
+                    </div>
+                </div>
+
+                <div id="editOrderItemsList" class="edit-items-list"></div>
+            </div>
+
+            <div class="edit-total-box">
+                <div>
+                    <div style="font-size:12.5px; color:var(--text-muted); font-weight:700;">الإجمالي النهائي للطلب (ج.م)</div>
+                    <div id="editOrderBreakdownText" style="font-size:12px; color:var(--primary-dark); font-weight:700; margin-top:2px;"></div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <input type="number" id="editOrderTotalInput" min="0" max="1000000" step="1" oninput="onEditOrderTotalManualChange()" style="width:120px; padding:8px 10px; border:1.5px solid var(--primary); border-radius:10px; font-size:16px; font-weight:900; color:var(--primary-dark); background:#FFFFFF; text-align:center;">
+                    <button type="button" class="btn-outline" style="padding:8px 11px; font-size:12px;" onclick="syncEditOrderTotalAuto()">حساب تلقائي</button>
+                </div>
+            </div>
+
+            <p id="editOrderCancelNote" style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px; line-height:1.6;">
                 عند اختيار الإلغاء لطلبات الدليفري، يتحمل العميل رسوم التوصيل (20 ج.م للتوصيل العادي / 25 ج.م للصاروخي VIP). لا توجد رسوم على طلبات الاستلام من الفرع أو الصالة.
             </p>
+
             <div style="display:flex; gap:10px; justify-content:flex-end;">
                 <button class="btn-outline" onclick="closeModal('orderEditModal')">إلغاء</button>
-                <button class="btn-primary-solid" onclick="saveOrderStatusFromModal()">حفظ التعديل</button>
+                <button class="btn-primary-solid" onclick="saveOrderStatusFromModal()">💾 حفظ تعديلات الطلب بالكامل</button>
             </div>
         </div>
     </div>
@@ -1471,6 +1616,7 @@
             checkIsAdmin,
             escapeHtml,
             safeImageUrl,
+            optimizeFoodImageUrl,
             collection,
             doc,
             addDoc,
@@ -1512,6 +1658,8 @@
         let currentProductCategory = 'الكل';
         let editingProductId = null;
         let editingOrderId = null;
+        let editingOrderItems = [];
+        let editOrderTotalManual = false;
         let editingPromoCode = null;
         let promoCodesCache = [];
         let productEditModeEnabled = sessionStorage.getItem('abuKayanProductEditMode') === '1';
@@ -2010,22 +2158,263 @@
             openModal('orderDetailsModal');
         }
 
+        function populateEditOrderMenuPicker() {
+            const sel = document.getElementById('editOrderMenuPicker');
+            if (!sel) return;
+            sel.innerHTML = mergedCatalog.map((item) => {
+                const safeId = escapeHtml(String(item.id));
+                const safeLabel = escapeHtml(`${item.name} (${Number(item.price) || 0} ج.م)`);
+                return `<option value="${safeId}">${safeLabel}</option>`;
+            }).join('');
+        }
+
+        function renderEditOrderItemsList() {
+            const wrap = document.getElementById('editOrderItemsList');
+            const countEl = document.getElementById('editOrderItemsCount');
+            if (countEl) countEl.innerText = String(editingOrderItems.length);
+            if (!wrap) return;
+
+            if (editingOrderItems.length === 0) {
+                wrap.innerHTML = `<div style="padding:14px; text-align:center; border:1px dashed var(--border); border-radius:12px; color:var(--text-muted); font-size:13px;">لا توجد أصناف — أضف صنفاً واحداً على الأقل قبل الحفظ.</div>`;
+                return;
+            }
+
+            wrap.innerHTML = editingOrderItems.map((item, idx) => `
+                <div class="edit-item-row">
+                    <div>
+                        <label>اسم الصنف</label>
+                        <input type="text" maxlength="120" value="${escapeHtml(item.name)}" oninput="updateEditOrderItem(${idx}, 'name', this.value)">
+                    </div>
+                    <div>
+                        <label>السعر (ج.م)</label>
+                        <input type="number" min="0" max="100000" step="1" value="${Number(item.price) || 0}" oninput="updateEditOrderItem(${idx}, 'price', this.value)">
+                    </div>
+                    <div>
+                        <button type="button" class="act-btn act-delete" style="padding:8px 11px;" onclick="removeEditOrderItem(${idx})" title="حذف الصنف">🗑️</button>
+                    </div>
+                    <div class="full-row">
+                        <label>الإضافات / الإزالات / ملاحظة المطبخ</label>
+                        <input type="text" maxlength="200" value="${escapeHtml(item.addonsText || '')}" placeholder="مثال: بدون طماطم، صوص باربيكيو، زيادة تحمير..." oninput="updateEditOrderItem(${idx}, 'addonsText', this.value)">
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateEditOrderItem(idx, field, val) {
+            const item = editingOrderItems[idx];
+            if (!item) return;
+            if (field === 'price') {
+                item.price = Math.min(100000, Math.max(0, Number(val) || 0));
+                if (!editOrderTotalManual) {
+                    syncEditOrderTotalAuto();
+                } else {
+                    recalcEditOrderSummary();
+                }
+            } else if (field === 'name') {
+                item.name = String(val).slice(0, 120);
+            } else if (field === 'addonsText') {
+                item.addonsText = String(val).slice(0, 200);
+            }
+        }
+
+        function removeEditOrderItem(idx) {
+            editingOrderItems.splice(idx, 1);
+            renderEditOrderItemsList();
+            if (!editOrderTotalManual) {
+                syncEditOrderTotalAuto();
+            } else {
+                recalcEditOrderSummary();
+            }
+        }
+
+        function addMenuItemToEditOrder() {
+            if (editingOrderItems.length >= 25) {
+                alert('الحد الأقصى للطلب الواحد هو 25 صنفاً.');
+                return;
+            }
+            const sel = document.getElementById('editOrderMenuPicker');
+            const target = mergedCatalog.find((i) => String(i.id) === String(sel?.value));
+            if (!target) return;
+            editingOrderItems.push({
+                id: String(target.id).replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64) || 'item',
+                name: String(target.name).slice(0, 120),
+                price: Math.min(100000, Math.max(0, Number(target.price) || 0)),
+                addonsText: '',
+            });
+            editOrderTotalManual = false;
+            renderEditOrderItemsList();
+            syncEditOrderTotalAuto();
+        }
+
+        function addCustomItemToEditOrder() {
+            if (editingOrderItems.length >= 25) {
+                alert('الحد الأقصى للطلب الواحد هو 25 صنفاً.');
+                return;
+            }
+            editingOrderItems.push({
+                id: `custom-${Date.now().toString(36)}`.slice(0, 64),
+                name: 'صنف جديد',
+                price: 0,
+                addonsText: '',
+            });
+            editOrderTotalManual = false;
+            renderEditOrderItemsList();
+            syncEditOrderTotalAuto();
+        }
+
+        function onEditOrderTotalManualChange() {
+            editOrderTotalManual = true;
+            recalcEditOrderSummary();
+        }
+
+        function syncEditOrderTotalAuto() {
+            editOrderTotalManual = false;
+            const itemsSum = editingOrderItems.reduce((sum, i) => sum + (Number(i.price) || 0), 0);
+            const speed = document.getElementById('editOrderSpeedSelect')?.value || 'standard';
+            const addr = (document.getElementById('editOrderCustAddress')?.value || '').trim();
+            const pm = (document.getElementById('editOrderPaymentMethod')?.value || '').trim();
+            const isPickup = addr === 'استلام من الفرع' || addr === 'تناول في الصالة' || pm.includes('استلام من الفرع') || pm.includes('تناول في الصالة');
+            const turboExtra = !isPickup && speed === 'turbo' ? 25 : 0;
+            const total = Math.min(1000000, Math.max(0, Math.round(itemsSum + turboExtra)));
+            const totalInput = document.getElementById('editOrderTotalInput');
+            if (totalInput) totalInput.value = String(total);
+            recalcEditOrderSummary();
+        }
+
+        function recalcEditOrderSummary() {
+            const itemsSum = editingOrderItems.reduce((sum, i) => sum + (Number(i.price) || 0), 0);
+            const speed = document.getElementById('editOrderSpeedSelect')?.value || 'standard';
+            const status = document.getElementById('editOrderStatusSelect')?.value || ORDER_STATUS_PENDING;
+            const addr = (document.getElementById('editOrderCustAddress')?.value || '').trim();
+            const pm = (document.getElementById('editOrderPaymentMethod')?.value || '').trim();
+            const totalVal = Math.min(1000000, Math.max(0, Math.round(Number(document.getElementById('editOrderTotalInput')?.value) || 0)));
+            const infoEl = document.getElementById('editOrderBreakdownText');
+            const noteEl = document.getElementById('editOrderCancelNote');
+
+            if (infoEl) {
+                infoEl.innerText = `مجموع الأصناف: ${itemsSum} ج.م${speed === 'turbo' ? ' · توصيل VIP (+25 ج.م)' : ''}${editOrderTotalManual ? ' · إجمالي معدّل يدوياً' : ''}`;
+            }
+
+            if (noteEl) {
+                if (status.includes('ملغي')) {
+                    const c = calculateCancellationDetails({
+                        customerAddress: addr,
+                        paymentMethod: pm,
+                        deliverySpeed: speed,
+                        totalAmount: totalVal,
+                    });
+                    noteEl.innerText = c.cancellationFee > 0
+                        ? `عند حفظ الإلغاء: يتحمل العميل رسوم الدليفري (${c.cancellationFee} ج.م) · المبلغ المسترد للعميل: ${c.refundAmount} ج.م.`
+                        : `عند حفظ الإلغاء: لا توجد رسوم دليفري (استلام من الفرع / صالة) · المبلغ المسترد: ${c.refundAmount} ج.م.`;
+                    noteEl.style.color = '#991B1B';
+                    noteEl.style.fontWeight = '700';
+                } else {
+                    noteEl.innerText = 'عند اختيار الإلغاء لطلبات الدليفري، يتحمل العميل رسوم التوصيل (20 ج.م للتوصيل العادي / 25 ج.م للصاروخي VIP). لا توجد رسوم على طلبات الاستلام من الفرع أو الصالة.';
+                    noteEl.style.color = 'var(--text-muted)';
+                    noteEl.style.fontWeight = '400';
+                }
+            }
+        }
+
         function openEditOrderModal(docId) {
             const ord = ordersCache.find((o) => o.id === docId);
             if (!ord) return;
             editingOrderId = docId;
-            document.getElementById('editOrderModalTitle').innerText = `تعديل الطلب #ORD-${ord.orderNo || ord.id}`;
+            editOrderTotalManual = true;
+            document.getElementById('editOrderModalTitle').innerText = `تعديل الطلب بالكامل #ORD-${ord.orderNo || ord.id}`;
             const statusVal = (ord.status || '').includes('ملغي') ? ORDER_STATUS_CANCELLED : (ord.status || ORDER_STATUS_PENDING);
             document.getElementById('editOrderStatusSelect').value = statusVal;
+            document.getElementById('editOrderSpeedSelect').value = ord.deliverySpeed === 'turbo' ? 'turbo' : 'standard';
+            document.getElementById('editOrderCustName').value = String(ord.customerName || '');
+            document.getElementById('editOrderCustPhone').value = String(ord.customerPhone || '');
+            document.getElementById('editOrderCustAddress').value = String(ord.customerAddress || '');
+            document.getElementById('editOrderPaymentMethod').value = String(ord.paymentMethod || 'كاش عند الاستلام');
+            document.getElementById('editOrderTotalInput').value = String(Math.round(Number(ord.totalAmount) || 0));
+
+            const rawItems = Array.isArray(ord.items) ? ord.items : [];
+            editingOrderItems = rawItems.map((i, idx) => ({
+                id: String(i.id || `item-${idx}`).replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64) || `item-${idx}`,
+                name: String(i.name || '').slice(0, 120),
+                price: Math.min(100000, Math.max(0, Number(i.price) || 0)),
+                addonsText: String(i.addonsText || '').slice(0, 200),
+            }));
+
+            populateEditOrderMenuPicker();
+            renderEditOrderItemsList();
+            recalcEditOrderSummary();
             openModal('orderEditModal');
         }
 
         async function saveOrderStatusFromModal() {
-            if (!editingOrderId) return;
-            const newStatus = document.getElementById('editOrderStatusSelect').value;
-            await updateOrderStatus(editingOrderId, newStatus);
-            closeModal('orderEditModal');
-            editingOrderId = null;
+            if (!editingOrderId || !currentUser || !isAuthorizedAdmin) return;
+
+            const status = document.getElementById('editOrderStatusSelect').value;
+            const deliverySpeed = document.getElementById('editOrderSpeedSelect').value === 'turbo' ? 'turbo' : 'standard';
+            const customerName = document.getElementById('editOrderCustName').value.trim().slice(0, 80);
+            const customerPhone = document.getElementById('editOrderCustPhone').value.trim().slice(0, 20);
+            const customerAddress = document.getElementById('editOrderCustAddress').value.trim().slice(0, 200);
+            const paymentMethod = document.getElementById('editOrderPaymentMethod').value.trim().slice(0, 100);
+            const totalAmount = Math.min(1000000, Math.max(0, Math.round(Number(document.getElementById('editOrderTotalInput').value) || 0)));
+
+            if (!customerName) {
+                alert('يرجى إدخال اسم العميل.');
+                document.getElementById('editOrderCustName').focus();
+                return;
+            }
+            if (!/^[0-9+\-\s]{7,20}$/.test(customerPhone)) {
+                alert('صيغة رقم الهاتف غير صحيحة (7 إلى 20 رقماً، مسموح بـ + و - ومسافات).');
+                document.getElementById('editOrderCustPhone').focus();
+                return;
+            }
+            if (!paymentMethod) {
+                alert('يرجى إدخال طريقة الدفع ونوع الطلب.');
+                document.getElementById('editOrderPaymentMethod').focus();
+                return;
+            }
+            if (editingOrderItems.length < 1 || editingOrderItems.length > 25) {
+                alert('يجب أن يحتوي الطلب على صنف واحد على الأقل وبحد أقصى 25 صنفاً.');
+                return;
+            }
+
+            const sanitizedItems = editingOrderItems.map((i, idx) => ({
+                id: String(i.id || `item-${idx}`).replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64) || `item-${idx}`,
+                name: String(i.name || '').trim().slice(0, 120) || 'صنف',
+                price: Math.min(100000, Math.max(0, Math.round(Number(i.price) || 0))),
+                addonsText: String(i.addonsText || '').trim().slice(0, 200),
+            }));
+
+            const isCancel = status === ORDER_STATUS_CANCELLED || String(status).includes('ملغي');
+            const cancelInfo = isCancel
+                ? calculateCancellationDetails({ customerAddress, paymentMethod, deliverySpeed, totalAmount })
+                : { cancellationFee: 0, refundAmount: 0 };
+
+            const labelParts = [];
+            if (deliverySpeed === 'turbo') labelParts.push('+25 VIP');
+            labelParts.push('معدّل');
+            const amountLabel = `${totalAmount} ج.م (${labelParts.join(' · ')})`.slice(0, 120);
+
+            try {
+                await updateDoc(doc(db, 'orders', editingOrderId), {
+                    customerName,
+                    customerPhone,
+                    customerAddress,
+                    paymentMethod,
+                    deliverySpeed,
+                    items: sanitizedItems,
+                    totalAmount,
+                    amountLabel,
+                    status,
+                    cancellationFee: cancelInfo.cancellationFee,
+                    refundAmount: cancelInfo.refundAmount,
+                    updatedAt: serverTimestamp(),
+                });
+                closeModal('orderEditModal');
+                editingOrderId = null;
+                showAdminToast('تم حفظ تعديلات الطلب بالكامل بنجاح ✅');
+            } catch (error) {
+                alert('حدث خطأ أثناء حفظ تعديلات الطلب.');
+                handleFirestoreError(error, OperationType.UPDATE, `orders/${editingOrderId}`);
+            }
         }
 
         async function deleteSingleOrder(docId) {
@@ -2106,20 +2495,93 @@
             }).join('');
         }
 
+        const PRODUCTS_PAGE_SIZE = 36;
+        let productsVisibleCount = PRODUCTS_PAGE_SIZE;
+        let lastFilteredProducts = [];
+
         function selectProductCategory(cat) {
             currentProductCategory = cat;
+            productsVisibleCount = PRODUCTS_PAGE_SIZE;
             renderProductCategoryPills();
-            renderProductsGrid();
+            renderProductsGrid(true);
         }
 
         function handleAdminImgError(imgEl) {
+            const currentSrc = imgEl.getAttribute('src') || '';
+            if (!imgEl.dataset.retriedFull && /\/(small|medium)$/i.test(currentSrc)) {
+                imgEl.dataset.retriedFull = '1';
+                imgEl.src = currentSrc.replace(/\/(small|medium)$/i, '');
+                return;
+            }
             imgEl.onerror = null;
             imgEl.src = getFoodFallbackImage(imgEl.dataset.cat);
         }
 
-        function renderProductsGrid() {
+        function createAdminProductCardHTML(item) {
+            const safeId = escapeHtml(String(item.id));
+            const safeName = escapeHtml(item.name);
+            const safeCat = escapeHtml(item.category);
+            const safeDesc = escapeHtml(item.desc || '');
+            const safeImg = escapeHtml(optimizeFoodImageUrl(item.img, 'medium'));
+            const flagHtml = item.isCustom
+                ? `<span class="item-flag added">جديد</span>`
+                : item.isOverridden
+                    ? `<span class="item-flag edited">معدّل</span>`
+                    : '';
+
+            return `
+                <div class="product-card">
+                    <div class="product-img-wrap">
+                        ${flagHtml}
+                        <img src="${safeImg}" alt="${safeName}" data-cat="${safeCat}" loading="lazy" decoding="async" onerror="handleAdminImgError(this)">
+                    </div>
+                    <div class="product-body">
+                        <div>
+                            <span class="product-cat">${safeCat}</span>
+                            <h3 class="product-name">${safeName}</h3>
+                            <p class="product-desc">${safeDesc}</p>
+                        </div>
+                        <div class="product-footer">
+                            <span class="product-price">${Number(item.price) || 0} ج.م</span>
+                            <div class="product-actions">
+                                <button class="act-btn act-edit" data-item-id="${safeId}" onclick="openEditProductModal(this.dataset.itemId)">✏️ تعديل</button>
+                                <button class="act-btn act-delete" data-item-id="${safeId}" onclick="deleteProductItem(this.dataset.itemId)">🗑️ حذف</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateProductsLoadMoreUI() {
+            const wrap = document.getElementById('productsLoadMoreWrap');
+            if (!wrap) return;
+            const remaining = lastFilteredProducts.length - productsVisibleCount;
+            if (remaining > 0) {
+                wrap.style.display = 'block';
+                wrap.innerHTML = `<button type="button" class="btn-primary-solid" style="padding:11px 28px; border-radius:999px;" onclick="loadMoreAdminProducts()">عرض المزيد من المنتجات (متبقي ${remaining} منتج) ↓</button>`;
+            } else {
+                wrap.style.display = 'none';
+                wrap.innerHTML = '';
+            }
+        }
+
+        function loadMoreAdminProducts() {
             const grid = document.getElementById('productsGrid');
             if (!grid) return;
+            const prev = productsVisibleCount;
+            productsVisibleCount = Math.min(lastFilteredProducts.length, productsVisibleCount + PRODUCTS_PAGE_SIZE);
+            const slice = lastFilteredProducts.slice(prev, productsVisibleCount);
+            if (slice.length > 0) {
+                grid.insertAdjacentHTML('beforeend', slice.map(createAdminProductCardHTML).join(''));
+            }
+            updateProductsLoadMoreUI();
+        }
+
+        function renderProductsGrid(resetLimit = true) {
+            const grid = document.getElementById('productsGrid');
+            if (!grid) return;
+            if (resetLimit) productsVisibleCount = PRODUCTS_PAGE_SIZE;
 
             const q = (document.getElementById('productSearchInput')?.value || '').trim().toLowerCase();
             let list = currentProductCategory === 'الكل'
@@ -2130,46 +2592,16 @@
                 list = list.filter((i) => i.name.toLowerCase().includes(q) || (i.desc || '').toLowerCase().includes(q));
             }
 
+            lastFilteredProducts = list;
+
             if (list.length === 0) {
                 grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">لا توجد منتجات مطابقة لبحثك.</div>`;
+                updateProductsLoadMoreUI();
                 return;
             }
 
-            grid.innerHTML = list.map((item) => {
-                const safeId = escapeHtml(String(item.id));
-                const safeName = escapeHtml(item.name);
-                const safeCat = escapeHtml(item.category);
-                const safeDesc = escapeHtml(item.desc || '');
-                const safeImg = escapeHtml(safeImageUrl(item.img));
-                const flagHtml = item.isCustom
-                    ? `<span class="item-flag added">جديد</span>`
-                    : item.isOverridden
-                        ? `<span class="item-flag edited">معدّل</span>`
-                        : '';
-
-                return `
-                    <div class="product-card">
-                        <div class="product-img-wrap">
-                            ${flagHtml}
-                            <img src="${safeImg}" alt="${safeName}" data-cat="${safeCat}" loading="lazy" onerror="handleAdminImgError(this)">
-                        </div>
-                        <div class="product-body">
-                            <div>
-                                <span class="product-cat">${safeCat}</span>
-                                <h3 class="product-name">${safeName}</h3>
-                                <p class="product-desc">${safeDesc}</p>
-                            </div>
-                            <div class="product-footer">
-                                <span class="product-price">${Number(item.price) || 0} ج.م</span>
-                                <div class="product-actions">
-                                    <button class="act-btn act-edit" data-item-id="${safeId}" onclick="openEditProductModal(this.dataset.itemId)">✏️ تعديل</button>
-                                    <button class="act-btn act-delete" data-item-id="${safeId}" onclick="deleteProductItem(this.dataset.itemId)">🗑️ حذف</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+            grid.innerHTML = list.slice(0, productsVisibleCount).map(createAdminProductCardHTML).join('');
+            updateProductsLoadMoreUI();
         }
 
         function updateProductImgPreview() {
@@ -2616,11 +3048,19 @@
             openOrderDetails,
             openEditOrderModal,
             saveOrderStatusFromModal,
+            updateEditOrderItem,
+            removeEditOrderItem,
+            addMenuItemToEditOrder,
+            addCustomItemToEditOrder,
+            onEditOrderTotalManualChange,
+            syncEditOrderTotalAuto,
+            recalcEditOrderSummary,
             deleteSingleOrder,
             clearHistory,
             exportOrdersCsv,
             selectProductCategory,
             renderProductsGrid,
+            loadMoreAdminProducts,
             updateProductImgPreview,
             openAddProductModal,
             openEditProductModal,

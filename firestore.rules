@@ -189,13 +189,22 @@ service cloud.firestore {
       allow update: if isVerifiedUser() &&
         isValidId(orderId) &&
         isValidOrder(incoming()) &&
-        orderImmutableFieldsUnchanged() &&
         incoming().updatedAt == request.time && (
-          // Tier 1 (Admin): update order status & fees (can override terminal state)
+          // Tier 1 (Admin): edit full order details while keeping identity/timestamps immutable
           (isAdmin() &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancellationFee', 'refundAmount', 'updatedAt'])) ||
-          // Tier 2 (Customer Owner): cancel only while pending with zero cancellation fee
+            incoming().userId == existing().userId &&
+            incoming().orderNo == existing().orderNo &&
+            incoming().timeText == existing().timeText &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'customerName', 'customerPhone', 'customerAddress',
+              'paymentMethod', 'deliverySpeed', 'items',
+              'totalAmount', 'amountLabel', 'status',
+              'cancellationFee', 'refundAmount', 'updatedAt'
+            ])) ||
+          // Tier 2 (Customer Owner): cancel only while pending with delivery cancellation fee
           (existing().userId == request.auth.uid &&
+            orderImmutableFieldsUnchanged() &&
             existing().status == 'قيد الانتظار ⏳' &&
             incoming().status == 'ملغي ❌' &&
             isValidCancellationMath() &&

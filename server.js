@@ -1,5 +1,7 @@
 import express from 'express';
+import fs from 'fs';
 import path from 'path';
+import zlib from 'zlib';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -9,36 +11,101 @@ const app = express();
 const PORT = 3000;
 const HOST = '0.0.0.0';
 
-app.get(['/', '/index.html'], (_req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
+// In-memory gzip cache keyed by file path + mtimeMs (zero external deps, instant repeat responses)
+const assetCache = new Map();
+
+function sendOptimizedFile(req, res, fileName, contentType, cacheControl) {
+  const filePath = path.join(__dirname, fileName);
+  fs.stat(filePath, (statErr, stats) => {
+    if (statErr) {
+      res.status(404).end('Not found');
+      return;
+    }
+
+    const etag = `W/"${stats.size.toString(16)}-${Math.floor(stats.mtimeMs).toString(16)}"`;
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', cacheControl);
+    res.setHeader('Vary', 'Accept-Encoding');
+    res.setHeader('ETag', etag);
+
+    if (req.headers['if-none-match'] === etag) {
+      res.status(304).end();
+      return;
+    }
+
+    const cached = assetCache.get(filePath);
+    const acceptEncoding = String(req.headers['accept-encoding'] || '');
+    const useGzip = acceptEncoding.includes('gzip');
+
+    const serveBuffer = (raw, gz) => {
+      if (useGzip) {
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Content-Length', gz.length);
+        res.end(gz);
+      } else {
+        res.setHeader('Content-Length', raw.length);
+        res.end(raw);
+      }
+    };
+
+    if (cached && cached.mtimeMs === stats.mtimeMs) {
+      serveBuffer(cached.raw, cached.gz);
+      return;
+    }
+
+    fs.readFile(filePath, (readErr, raw) => {
+      if (readErr) {
+        res.status(500).end('Error reading file');
+        return;
+      }
+      zlib.gzip(raw, { level: 6 }, (gzErr, gz) => {
+        if (gzErr) {
+          res.setHeader('Content-Length', raw.length);
+          res.end(raw);
+          return;
+        }
+        assetCache.set(filePath, { mtimeMs: stats.mtimeMs, raw, gz });
+        serveBuffer(raw, gz);
+      });
+    });
+  });
+}
+
+const HTML_CACHE = 'public, max-age=0, must-revalidate';
+const JS_CACHE = 'public, max-age=300, stale-while-revalidate=3600';
+const JSON_CACHE = 'public, max-age=60, must-revalidate';
+
+app.get(['/', '/index.html'], (req, res) => {
+  sendOptimizedFile(req, res, 'index.html', 'text/html; charset=utf-8', HTML_CACHE);
 });
 
-app.get(['/orders', '/orders.html'], (_req, res) => {
-  res.sendFile(path.join(__dirname, 'orders.html'));
+app.get(['/orders', '/orders.html'], (req, res) => {
+  sendOptimizedFile(req, res, 'orders.html', 'text/html; charset=utf-8', HTML_CACHE);
 });
 
-app.get(['/contact', '/contact.html'], (_req, res) => {
-  res.sendFile(path.join(__dirname, 'contact.html'));
+app.get(['/contact', '/contact.html'], (req, res) => {
+  sendOptimizedFile(req, res, 'contact.html', 'text/html; charset=utf-8', HTML_CACHE);
 });
 
-app.get('/firebase-applet-config.json', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'firebase-applet-config.json'));
+app.get('/firebase-applet-config.json', (req, res) => {
+  sendOptimizedFile(req, res, 'firebase-applet-config.json', 'application/json; charset=utf-8', JSON_CACHE);
 });
 
-app.get('/firebase-client.js', (_req, res) => {
-  res.type('application/javascript').sendFile(path.join(__dirname, 'firebase-client.js'));
+app.get('/firebase-client.js', (req, res) => {
+  sendOptimizedFile(req, res, 'firebase-client.js', 'application/javascript; charset=utf-8', JS_CACHE);
 });
 
-app.get('/catalog-data.js', (_req, res) => {
-  res.type('application/javascript').sendFile(path.join(__dirname, 'catalog-data.js'));
+app.get('/catalog-data.js', (req, res) => {
+  sendOptimizedFile(req, res, 'catalog-data.js', 'application/javascript; charset=utf-8', JS_CACHE);
 });
 
-app.get('/geo-data.js', (_req, res) => {
-  res.type('application/javascript').sendFile(path.join(__dirname, 'geo-data.js'));
+app.get('/geo-data.js', (req, res) => {
+  sendOptimizedFile(req, res, 'geo-data.js', 'application/javascript; charset=utf-8', JS_CACHE);
 });
 
-app.use((_req, res) => {
-  res.status(404).sendFile(path.join(__dirname, 'index.html'));
+app.use((req, res) => {
+  res.status(404);
+  sendOptimizedFile(req, res, 'index.html', 'text/html; charset=utf-8', HTML_CACHE);
 });
 
 app.listen(PORT, HOST, () => {

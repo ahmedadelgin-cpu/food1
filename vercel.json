@@ -6,11 +6,18 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/orders", "destination": "/orders.html" }
+    { "source": "/orders", "destination": "/orders.html" },
+    { "source": "/contact", "destination": "/contact.html" }
   ],
   "headers": [
     {
-      "source": "/(.*)\\.(html|js|json)",
+      "source": "/(.*)\\.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=300, stale-while-revalidate=86400" }
+      ]
+    },
+    {
+      "source": "/(.*)\\.(html|json)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]

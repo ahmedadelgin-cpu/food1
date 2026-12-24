@@ -16,7 +16,6 @@ import {
   deleteDoc,
   getDoc,
   getDocs,
-  getDocFromServer,
   onSnapshot,
   query,
   where,
@@ -109,20 +108,6 @@ export function handleFirestoreError(error, operationType, path) {
   throw new Error(JSON.stringify(errInfo));
 }
 
-async function testConnection() {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
-}
-
-if (typeof window !== 'undefined') {
-  testConnection();
-}
-
 export async function signInWithGoogle() {
   return signInWithPopup(auth, googleProvider);
 }
@@ -159,6 +144,17 @@ export function safeImageUrl(url, fallback = 'https://images.unsplash.com/photo-
     return trimmed;
   }
   return fallback;
+}
+
+// Serve crisp resized thumbnails (~3x-15x smaller) for MealDB/CocktailDB images
+export function optimizeFoodImageUrl(url, size = 'medium') {
+  const safe = safeImageUrl(url, '');
+  if (!safe) return '';
+  const suffix = size === 'small' ? 'small' : 'medium';
+  if (/^https:\/\/www\.(themealdb|thecocktaildb)\.com\/images\/media\/.+\.jpg$/i.test(safe)) {
+    return `${safe}/${suffix}`;
+  }
+  return safe;
 }
 
 export function safeExternalUrl(url) {
