@@ -3346,7 +3346,6 @@
                 ? '🚀 توصيل صاروخي VIP (أولوية قصوى)'
                 : '🛵 توصيل عادي';
             const itemsList = Array.isArray(found.items) ? found.items : [];
-            const canCancel = found.status === ORDER_STATUS_PENDING;
 
             box.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -3367,11 +3366,6 @@
                         ${Number(found.cancellationFee || 0) > 0
                             ? `تم إلغاء الطلب — رسوم الدليفري على العميل: <strong>${Number(found.cancellationFee || 0).toFixed(0)} ج.م</strong> · المبلغ المسترد: <strong>${Number(found.refundAmount || 0).toFixed(0)} ج.م</strong>`
                             : `تم إلغاء الطلب — المبلغ المسترد للعميل: <strong>${Number(found.refundAmount ?? found.totalAmount ?? 0).toFixed(0)} ج.م</strong>`}
-                    </div>
-                ` : ''}
-                ${canCancel ? `
-                    <div style="margin-top:12px; text-align:left;">
-                        <button class="btn-modern" data-order-id="${escapeHtml(found.id)}" onclick="cancelMyOrder(this.dataset.orderId)" style="color:#DC2626; border-color:#FCA5A5;">❌ إلغاء الطلب${(() => { const d = calculateCancellationDetails(found); return d.cancellationFee > 0 ? ` (رسوم دليفري ${d.cancellationFee} ج.م)` : ''; })()}</button>
                     </div>
                 ` : ''}
             `;
