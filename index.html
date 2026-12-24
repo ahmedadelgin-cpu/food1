@@ -1501,6 +1501,75 @@
             .floating-track-pill { display: none; }
             .scroll-nav-container { right: 12px; bottom: 14px; }
         }
+        /* ===== شرائح إزالة المكونات وملاحظة الصنف ===== */
+        .removal-section {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px dashed var(--border);
+        }
+
+        .removal-title {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--text-dark);
+            margin-bottom: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .removal-chips-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-bottom: 12px;
+        }
+
+        .removal-chip {
+            border: 1.5px solid var(--border);
+            background: #FFFDFB;
+            color: var(--text-dark);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.18s ease;
+        }
+
+        .removal-chip:hover {
+            border-color: #FCA5A5;
+            background: #FEF2F2;
+            color: #B91C1C;
+        }
+
+        .removal-chip.active {
+            border-color: #DC2626;
+            background: #FEF2F2;
+            color: #991B1B;
+            box-shadow: 0 2px 6px rgba(220, 38, 38, 0.15);
+        }
+
+        .item-note-input {
+            width: 100%;
+            min-height: 62px;
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 9px 12px;
+            font-size: 13px;
+            font-family: inherit;
+            color: var(--text-dark);
+            background: #FFFDFB;
+            resize: vertical;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .item-note-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(200, 50, 26, 0.1);
+        }
     </style>
 </head>
 <body>
@@ -1779,6 +1848,19 @@
                         <button class="counter-btn" onclick="changeAddonQty('jalapeno', 1)">+</button>
                     </div>
                 </div>
+            </div>
+
+            <div class="removal-section">
+                <div class="removal-title">
+                    <span id="removalSectionLabel">🚫 إزالة مكونات من السندوتش / الوجبة (اختياري):</span>
+                    <span style="font-size:11.5px; font-weight:700; color:var(--text-muted);">اضغط للاختيار</span>
+                </div>
+                <div class="removal-chips-wrap" id="removalChipsContainer"></div>
+
+                <label for="customItemNote" style="display:block; font-size:13px; font-weight:800; color:var(--text-dark); margin-bottom:6px;">
+                    📝 ملاحظة خاصة لهذا الصنف (تصل للمطبخ مع الطلب):
+                </label>
+                <textarea id="customItemNote" class="item-note-input" maxlength="120" placeholder="مثال: بدون طماطم، بدون بصل، الصوص على جنب، زيادة تحمير..."></textarea>
             </div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; font-weight:900;">
@@ -2494,6 +2576,61 @@
 
         function filterFoods() { renderFullMenu(); }
 
+        const FOOD_REMOVAL_OPTIONS = [
+            'بدون طماطم',
+            'بدون بصل',
+            'بدون خس',
+            'بدون مخلل',
+            'بدون مايونيز',
+            'بدون كاتشب',
+            'بدون مستردة',
+            'بدون صوص حار',
+            'بدون جبنة',
+            'بدون فلفل',
+        ];
+        const DRINK_REMOVAL_OPTIONS = [
+            'بدون ثلج',
+            'بدون سكر',
+            'سكر خفيف',
+            'بدون نعناع',
+            'بدون ليمون',
+        ];
+        const DRINK_CATEGORIES = new Set(['موهيتو ومنعشات', 'عصائر وسموذي', 'غازية وساخنة']);
+        let selectedRemovals = new Set();
+
+        function renderRemovalChips(category) {
+            const container = document.getElementById('removalChipsContainer');
+            const label = document.getElementById('removalSectionLabel');
+            if (!container) return;
+            const isDrink = DRINK_CATEGORIES.has(category);
+            if (label) {
+                label.innerText = isDrink
+                    ? '🚫 تعديلات المشروب (اختياري):'
+                    : '🚫 إزالة مكونات من السندوتش / الوجبة (اختياري):';
+            }
+            const noteInput = document.getElementById('customItemNote');
+            if (noteInput) {
+                noteInput.placeholder = isDrink
+                    ? 'مثال: ثلج قليل، سكر زيادة، بدون شفاطة...'
+                    : 'مثال: بدون طماطم، بدون بصل، الصوص على جنب، زيادة تحمير...';
+            }
+            const options = isDrink ? DRINK_REMOVAL_OPTIONS : FOOD_REMOVAL_OPTIONS;
+            container.innerHTML = options.map((opt) => {
+                const active = selectedRemovals.has(opt);
+                return `<button type="button" class="removal-chip ${active ? 'active' : ''}" data-opt="${escapeHtml(opt)}" onclick="toggleRemovalOption(this.dataset.opt)">${active ? '✕ ' : ''}${escapeHtml(opt)}</button>`;
+            }).join('');
+        }
+
+        function toggleRemovalOption(opt) {
+            if (!opt) return;
+            if (selectedRemovals.has(opt)) {
+                selectedRemovals.delete(opt);
+            } else {
+                selectedRemovals.add(opt);
+            }
+            renderRemovalChips(currentCustomItem?.category || '');
+        }
+
         function openCustomizeModal(id) {
             currentCustomItem = menuData.find(i => String(i.id) === String(id));
             if (!currentCustomItem) return;
@@ -2502,6 +2639,10 @@
             ['ketchup', 'mayo', 'mustard', 'cheddar', 'bbq', 'jalapeno'].forEach(k => {
                 document.getElementById(`qty-${k}`).innerText = '0';
             });
+            selectedRemovals = new Set();
+            const noteInput = document.getElementById('customItemNote');
+            if (noteInput) noteInput.value = '';
+            renderRemovalChips(currentCustomItem.category);
 
             const imgEl = document.getElementById('customItemImg');
             imgEl.dataset.cat = currentCustomItem.category;
@@ -2540,6 +2681,14 @@
             if (currentAddons.bbq > 0) addonsSummary.push(`${currentAddons.bbq}x باربيكيو`);
             if (currentAddons.jalapeno > 0) addonsSummary.push(`${currentAddons.jalapeno}x هالبينو`);
 
+            const removalList = Array.from(selectedRemovals);
+            const itemNote = (document.getElementById('customItemNote')?.value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+
+            const detailParts = [];
+            if (addonsSummary.length > 0) detailParts.push(`(${addonsSummary.join(' + ')})`);
+            if (removalList.length > 0) detailParts.push(removalList.join('، '));
+            if (itemNote) detailParts.push(`ملاحظة: ${itemNote}`);
+
             if (userCart.length >= MAX_ITEMS_PER_ORDER) {
                 alert(`الحد الأقصى للطلب الواحد هو ${MAX_ITEMS_PER_ORDER} صنفاً.`);
                 return;
@@ -2552,7 +2701,7 @@
                 qty: 1,
                 category: String(currentCustomItem.category || ''),
                 img: safeImageUrl(currentCustomItem.img) || getFoodFallbackImage(currentCustomItem.category),
-                addonsText: (addonsSummary.length > 0 ? `(${addonsSummary.join(' + ')})` : '').slice(0, 200)
+                addonsText: detailParts.join(' · ').slice(0, 200)
             };
 
             const existingIdx = userCart.findIndex(
@@ -3519,6 +3668,7 @@
             filterFoods,
             openCustomizeModal,
             changeAddonQty,
+            toggleRemovalOption,
             confirmAddToCart,
             openCartModal,
             closeCartDrawer,
