@@ -1833,18 +1833,19 @@
                             <span id="dialCodeText">+20</span>
                             <span style="font-size:10px; color:#8A786E;">▾</span>
                         </button>
-                        <input type="tel" id="orderCustPhone" class="phone-local-input" placeholder="01012345678" oninput="handlePhoneInput(this.value)">
+                        <input type="tel" id="orderCustPhone" class="phone-local-input" inputmode="numeric" maxlength="11" placeholder="01012345678" oninput="handlePhoneInput(this.value)">
                         <div class="picker-dropdown dial-dd" id="pickerDropdown-dial">
                             <input type="text" class="picker-search" placeholder="ابحث عن الدولة أو الكود..." oninput="filterPickerOptions('dial', this.value)">
                             <div class="picker-list" id="pickerList-dial"></div>
                         </div>
                     </div>
+                    <div id="phoneValidationMsg" style="display:none; font-size:11.5px; font-weight:700; margin-top:5px; padding:5px 9px; border-radius:8px;"></div>
                     <div class="phone-meta-row">
                         <span class="phone-country-badge">
                             <img class="flag-icon" id="phoneMetaFlag" alt="" style="width:18px; height:12px;">
                             <span id="phoneMetaCountry">مصر (+20)</span>
                         </span>
-                        <span>يدعم الإدخال التلقائي (+966، +971، 010)</span>
+                        <span id="phoneFormatHint">يدعم الإدخال التلقائي (+966، +971، 010)</span>
                     </div>
                 </div>
 
@@ -2097,6 +2098,8 @@
             getDistrictsForCity,
             detectCountryByPhone,
             splitDistrictGroups,
+            normalizeArabicDigits,
+            validatePhoneForCountry,
         } from '/geo-data.js';
 
         // دالة التمرير صف صف (وحدة وحدة) بمقدار 450 بكسل
@@ -2592,35 +2595,78 @@
             if (metaCountry) metaCountry.innerText = `${c.nameAr} (${c.dialCode})`;
             if (input) {
                 input.placeholder = c.phoneExample;
-                updatePhoneCounter(input.value);
+                input.maxLength = c.phoneMax;
+                const cleaned = normalizeArabicDigits(input.value).replace(/\D/g, '').slice(0, c.phoneMax);
+                if (input.value !== cleaned) input.value = cleaned;
+                updatePhoneCounter(cleaned);
+            }
+        }
+
+        function setPhoneValidationUI(res, hasValue) {
+            const msgEl = document.getElementById('phoneValidationMsg');
+            const input = document.getElementById('orderCustPhone');
+            if (!msgEl) return;
+            if (!hasValue) {
+                msgEl.style.display = 'none';
+                msgEl.innerText = '';
+                if (input) input.style.borderColor = '';
+                return;
+            }
+            msgEl.style.display = 'block';
+            if (res.valid) {
+                msgEl.style.background = '#ECFDF5';
+                msgEl.style.color = '#065F46';
+                msgEl.style.border = '1px solid #A7F3D0';
+                msgEl.innerText = `✓ ${res.message}`;
+                if (input) input.style.borderColor = '#16A34A';
+            } else {
+                msgEl.style.background = '#FEF2F2';
+                msgEl.style.color = '#991B1B';
+                msgEl.style.border = '1px solid #FCA5A5';
+                msgEl.innerText = `⚠️ ${res.message}`;
+                if (input) input.style.borderColor = '#DC2626';
             }
         }
 
         function updatePhoneCounter(rawVal) {
             const c = getCountryByCode(selectedDialCode);
-            const digits = String(rawVal || '').replace(/\D/g, '');
+            const res = validatePhoneForCountry(selectedDialCode, rawVal);
             const counterEl = document.getElementById('phoneDigitCounter');
+            const hintEl = document.getElementById('phoneFormatHint');
             if (counterEl) {
-                counterEl.innerText = `${digits.length}/${c.phoneMax}`;
-                counterEl.style.color = digits.length >= c.phoneMin && digits.length <= c.phoneMax ? '#15803D' : '#8A786E';
+                counterEl.innerText = `${res.digits.length}/${c.phoneMax}`;
+                counterEl.style.color = res.valid ? '#15803D' : (res.digits.length > 0 ? '#DC2626' : '#8A786E');
             }
+            if (hintEl && res.hint) {
+                hintEl.innerText = res.hint;
+            }
+            setPhoneValidationUI(res, res.digits.length > 0);
         }
 
         function handlePhoneInput(rawVal) {
-            const detected = detectCountryByPhone(rawVal);
+            const normalized = normalizeArabicDigits(rawVal).trim();
             const input = document.getElementById('orderCustPhone');
-            if (detected && String(rawVal).trim().match(/^(\+|00)/)) {
-                applyDialCountry(detected.country.code);
-                if (input && detected.localNumber !== undefined) {
-                    input.value = detected.localNumber;
+
+            // السماح بلصق رقم دولي كامل (+966 / 00971) للتحويل التلقائي لدولة الكود
+            if (normalized.match(/^(\+|00)/)) {
+                const detected = detectCountryByPhone(normalized);
+                if (detected) {
+                    const targetMax = detected.country.phoneMax;
+                    const localClean = String(detected.localNumber || '').replace(/\D/g, '').slice(0, targetMax);
+                    applyDialCountry(detected.country.code);
+                    if (input) input.value = localClean;
+                    updatePhoneCounter(localClean);
+                    return;
                 }
-                updatePhoneCounter(detected.localNumber);
-                return;
             }
-            if (detected && detected.country.code !== selectedDialCode && /^01[0125]/.test(String(rawVal).trim())) {
-                applyDialCountry(detected.country.code);
+
+            // قصر الإدخال على أرقام فقط وبالحد الأقصى المسموح للدولة المختارة
+            const c = getCountryByCode(selectedDialCode);
+            const digitsOnly = normalized.replace(/\D/g, '').slice(0, c.phoneMax);
+            if (input && input.value !== digitsOnly) {
+                input.value = digitsOnly;
             }
-            updatePhoneCounter(rawVal);
+            updatePhoneCounter(digitsOnly);
         }
 
         function applyAddressCountry(code, keepPhone = false) {
@@ -3156,7 +3202,6 @@
             const name = document.getElementById('orderCustName').value.trim().slice(0, 80);
             const dialCountry = getCountryByCode(selectedDialCode);
             const rawLocalPhone = document.getElementById('orderCustPhone').value.trim();
-            const localDigits = rawLocalPhone.replace(/\D/g, '');
             const orderType = document.getElementById('orderTypeSelect').value;
             const isDelivery = orderType === 'توصيل دليفري';
             const payType = document.getElementById('paymentTypeSelect').value;
@@ -3168,11 +3213,14 @@
                 document.getElementById('orderCustName').focus();
                 return;
             }
-            if (localDigits.length < Math.min(7, dialCountry.phoneMin) || localDigits.length > 15) {
-                alert(`يرجى إدخال رقم هاتف صحيح لدولة ${dialCountry.nameAr} (مثال: ${dialCountry.phoneExample}).`);
+            const phoneCheck = validatePhoneForCountry(selectedDialCode, rawLocalPhone);
+            if (!phoneCheck.valid) {
+                setPhoneValidationUI(phoneCheck, true);
+                alert(phoneCheck.message);
                 document.getElementById('orderCustPhone').focus();
                 return;
             }
+            const localDigits = phoneCheck.digits;
 
             const fullPhone = `${dialCountry.dialCode} ${localDigits}`.slice(0, 20);
             if (!/^[0-9+\-\s]{7,20}$/.test(fullPhone)) {

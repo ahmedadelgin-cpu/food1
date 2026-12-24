@@ -632,3 +632,83 @@ export function splitDistrictGroups(districts) {
   }
   return { numberedGroups, named };
 }
+
+// Strict mobile phone validation rules per country (exact prefix & digit length)
+const COUNTRY_PHONE_RULES = {
+  EG: { pattern: /^0?1[0125]\d{8}$/, hint: '11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015' },
+  SA: { pattern: /^0?5\d{8}$/, hint: '10 أرقام يبدأ بـ 05 (أو 9 أرقام يبدأ بـ 5)' },
+  AE: { pattern: /^0?5\d{8}$/, hint: '10 أرقام يبدأ بـ 05 (أو 9 أرقام يبدأ بـ 5)' },
+  KW: { pattern: /^[4569]\d{7}$/, hint: '8 أرقام يبدأ بـ 4 أو 5 أو 6 أو 9' },
+  QA: { pattern: /^[3567]\d{7}$/, hint: '8 أرقام يبدأ بـ 3 أو 5 أو 6 أو 7' },
+  BH: { pattern: /^[36]\d{7}$/, hint: '8 أرقام يبدأ بـ 3 أو 6' },
+  OM: { pattern: /^[79]\d{7}$/, hint: '8 أرقام يبدأ بـ 7 أو 9' },
+  JO: { pattern: /^0?7[789]\d{7}$/, hint: '10 أرقام يبدأ بـ 077 أو 078 أو 079' },
+  IQ: { pattern: /^0?7[3-9]\d{8}$/, hint: '11 رقم يبدأ بـ 073 إلى 079' },
+  PS: { pattern: /^0?5[69]\d{7}$/, hint: '10 أرقام يبدأ بـ 056 أو 059' },
+  LB: { pattern: /^(0?3\d{6}|(7[01689]|81)\d{6})$/, hint: '7 أو 8 أرقام (مثال: 70123456)' },
+  SY: { pattern: /^0?9\d{8}$/, hint: '10 أرقام يبدأ بـ 09 (أو 9 أرقام يبدأ بـ 9)' },
+  YE: { pattern: /^7[01378]\d{7}$/, hint: '9 أرقام يبدأ بـ 70 أو 71 أو 73 أو 77 أو 78' },
+  LY: { pattern: /^0?9[1-5]\d{7}$/, hint: '10 أرقام يبدأ بـ 091 إلى 095' },
+  TN: { pattern: /^[2459]\d{7}$/, hint: '8 أرقام يبدأ بـ 2 أو 4 أو 5 أو 9' },
+  DZ: { pattern: /^0?[567]\d{8}$/, hint: '10 أرقام يبدأ بـ 05 أو 06 أو 07' },
+  MA: { pattern: /^0?[67]\d{8}$/, hint: '10 أرقام يبدأ بـ 06 أو 07' },
+  SD: { pattern: /^0?[19]\d{8}$/, hint: '10 أرقام يبدأ بـ 09 أو 01' },
+  TR: { pattern: /^0?5\d{9}$/, hint: '10 أرقام يبدأ بـ 5 (أو 11 يبدأ بـ 05)' },
+  GB: { pattern: /^0?7\d{9}$/, hint: '11 رقم يبدأ بـ 07 (أو 10 يبدأ بـ 7)' },
+  US: { pattern: /^[2-9]\d{9}$/, hint: '10 أرقام (مثال: 2025550123)' },
+  CA: { pattern: /^[2-9]\d{9}$/, hint: '10 أرقام (مثال: 4165550123)' },
+  DE: { pattern: /^0?1[567]\d{8,9}$/, hint: '10 إلى 11 رقم يبدأ بـ 015 أو 016 أو 017' },
+  FR: { pattern: /^0?[67]\d{8}$/, hint: '10 أرقام يبدأ بـ 06 أو 07' },
+  IT: { pattern: /^3\d{8,9}$/, hint: '9 إلى 10 أرقام يبدأ بـ 3' },
+};
+
+export function normalizeArabicDigits(val) {
+  return String(val || '')
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
+}
+
+export function validatePhoneForCountry(countryCode, rawInput) {
+  const country = getCountryByCode(countryCode);
+  const normalized = normalizeArabicDigits(rawInput);
+  const digits = normalized.replace(/\D/g, '');
+  const rule = COUNTRY_PHONE_RULES[country.code];
+
+  if (!digits) {
+    return {
+      valid: false,
+      digits,
+      message: `من فضلك أدخل رقم الهاتف لدولة ${country.nameAr}.`,
+      hint: rule?.hint || `${country.phoneMin}-${country.phoneMax} أرقام`,
+    };
+  }
+
+  if (digits.length < country.phoneMin || digits.length > country.phoneMax) {
+    const lenText = country.phoneMin === country.phoneMax
+      ? `${country.phoneMax} أرقام بالضبط`
+      : `بين ${country.phoneMin} و ${country.phoneMax} رقماً`;
+    return {
+      valid: false,
+      digits,
+      message: `عدد أرقام الهاتف غير صحيح لدولة ${country.nameAr} — يجب أن يكون ${lenText} (${rule?.hint || `مثال: ${country.phoneExample}`}).`,
+      hint: rule?.hint || lenText,
+    };
+  }
+
+  if (rule && !rule.pattern.test(digits)) {
+    return {
+      valid: false,
+      digits,
+      message: `صيغة رقم الهاتف غير صحيحة لدولة ${country.nameAr} — المطلوب: ${rule.hint} (مثال: ${country.phoneExample}).`,
+      hint: rule.hint,
+    };
+  }
+
+  return {
+    valid: true,
+    digits,
+    message: `رقم هاتف صحيح لدولة ${country.nameAr} (${country.dialCode})`,
+    hint: rule?.hint || '',
+  };
+}
+
