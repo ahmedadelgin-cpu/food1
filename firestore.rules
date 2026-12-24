@@ -44,6 +44,7 @@ service cloud.firestore {
         'جاري التحضير في المطبخ 👨‍🍳',
         'خرج مع الدليفري 🛵',
         'تم التسليم بنجاح ✅',
+        'ملغي ❌',
         'ملغي بخصم 10% ❌'
       ];
     }
@@ -105,10 +106,8 @@ service cloud.firestore {
     }
 
     function isValidCancellationMath() {
-      return incoming().cancellationFee >= (existing().totalAmount * 0.1 - 1) &&
-        incoming().cancellationFee <= (existing().totalAmount * 0.1 + 1) &&
-        incoming().refundAmount >= (existing().totalAmount - incoming().cancellationFee - 1) &&
-        incoming().refundAmount <= (existing().totalAmount - incoming().cancellationFee + 1);
+      return incoming().cancellationFee == 0 &&
+        incoming().refundAmount == existing().totalAmount;
     }
 
     function isValidMenuCategory(cat) {
@@ -182,10 +181,10 @@ service cloud.firestore {
           // Tier 1 (Admin): update order status & fees (can override terminal state)
           (isAdmin() &&
             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancellationFee', 'refundAmount', 'updatedAt'])) ||
-          // Tier 2 (Customer Owner): cancel only while pending with enforced 10% fee math
+          // Tier 2 (Customer Owner): cancel only while pending with zero cancellation fee
           (existing().userId == request.auth.uid &&
             existing().status == 'قيد الانتظار ⏳' &&
-            incoming().status == 'ملغي بخصم 10% ❌' &&
+            incoming().status == 'ملغي ❌' &&
             isValidCancellationMath() &&
             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancellationFee', 'refundAmount', 'updatedAt']))
         );

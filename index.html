@@ -1338,6 +1338,93 @@
             font-size: 12px;
         }
 
+        /* Side-by-side numbered district chips (e.g. الحي: 1 2 3 4 5 6 7 8 9 10) */
+        .district-quick-wrap {
+            display: none;
+            margin: -2px 0 12px;
+            padding: 9px 10px;
+            border-radius: 10px;
+            background: #FAF5F0;
+            border: 1px solid #EDE2D8;
+        }
+        .district-quick-wrap.has-items { display: block; }
+        .district-group-row {
+            margin-bottom: 6px;
+        }
+        .district-group-row:last-child { margin-bottom: 0; }
+        .district-group-label {
+            font-size: 11.2px;
+            font-weight: 800;
+            color: #5C4B43;
+            margin-bottom: 5px;
+            display: block;
+        }
+        .district-num-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            direction: ltr;
+            justify-content: flex-end;
+        }
+        .district-num-chip {
+            min-width: 30px;
+            height: 28px;
+            padding: 0 7px;
+            border-radius: 7px;
+            border: 1px solid #DFCFC2;
+            background: #FFFFFF;
+            color: #2E211B;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.16s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .district-num-chip:hover {
+            border-color: var(--primary);
+            background: var(--primary-soft);
+            color: var(--primary);
+        }
+        .district-num-chip.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #FFFFFF;
+            box-shadow: 0 2px 8px rgba(200, 50, 26, 0.28);
+        }
+        .district-named-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 6px;
+        }
+        .district-named-chip {
+            padding: 4px 9px;
+            border-radius: 7px;
+            border: 1px solid #E5D7CB;
+            background: #FFFFFF;
+            color: #4A3B33;
+            font-size: 11.2px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.16s ease;
+        }
+        .district-named-chip:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--primary-soft);
+        }
+        .district-named-chip.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #FFFFFF;
+        }
+        .picker-num-section {
+            padding: 8px 10px;
+            border-bottom: 1px solid #F1E8DF;
+        }
+
         /* Upsell Checkbox & Summary Box */
         .upsell-check {
             display: flex;
@@ -1443,7 +1530,7 @@
 
         <ul class="nav-links">
             <li class="nav-item active" id="nav-home" onclick="switchPage('home')">الرئيسية</li>
-            <li class="nav-item" id="nav-menu" onclick="switchPage('menu')">قائمة الطعام (<span id="navMenuTotal">210</span> صنف)</li>
+            <li class="nav-item" id="nav-menu" onclick="switchPage('menu')">قائمة الطعام (<span id="navMenuTotal">420</span> صنف)</li>
             <li class="nav-item" id="nav-track" onclick="switchPage('track')">متابعة الطلب</li>
             <li class="nav-item" onclick="scrollToFeatured()">الأكثر طلباً</li>
         </ul>
@@ -1467,7 +1554,7 @@
             <div class="hero-center">
                 <h1 class="hero-title">أشهى البرجر والمشويات مع أبو كيان</h1>
                 <p class="hero-desc">مشويات على الفحم، برجر لحم بلدي، بيتزا، وموهيتو طازج — محضرة لك يومياً بأطيب طعم</p>
-                <button class="hero-cta-btn" onclick="switchPage('menu')">🍽️ استكشف قائمة الطعام (<span id="heroMenuTotal">210</span> صنف)</button>
+                <button class="hero-cta-btn" onclick="switchPage('menu')">🍽️ استكشف قائمة الطعام (<span id="heroMenuTotal">420</span> صنف)</button>
 
                 <div class="hero-showcase-grid" id="heroShowcaseGrid"></div>
             </div>
@@ -1481,14 +1568,14 @@
         <!-- شريط الأقسام الأبيض العائم فوق الموجة -->
         <div class="floating-categories-wrap">
             <div class="floating-categories-bar">
-                <button class="floating-cat-btn" onclick="goToMenuCategory('ساندوتشات برجر ولحوم')">🍔 برجر ولحوم (<span data-cat-count="ساندوتشات برجر ولحوم">30</span>)</button>
-                <button class="floating-cat-btn" onclick="goToMenuCategory('دجاج ومقرمشات')">🍗 دجاج (<span data-cat-count="دجاج ومقرمشات">30</span>)</button>
-                <button class="floating-cat-btn" onclick="goToMenuCategory('وجبات ومكس جريل')">🥩 مشويات (<span data-cat-count="وجبات ومكس جريل">30</span>)</button>
-                <button class="floating-cat-btn" onclick="goToMenuCategory('بيتزا ومقبلات')">🍕 بيتزا (<span data-cat-count="بيتزا ومقبلات">30</span>)</button>
+                <button class="floating-cat-btn" onclick="goToMenuCategory('ساندوتشات برجر ولحوم')">🍔 برجر ولحوم (<span data-cat-count="ساندوتشات برجر ولحوم">60</span>)</button>
+                <button class="floating-cat-btn" onclick="goToMenuCategory('دجاج ومقرمشات')">🍗 دجاج (<span data-cat-count="دجاج ومقرمشات">60</span>)</button>
+                <button class="floating-cat-btn" onclick="goToMenuCategory('وجبات ومكس جريل')">🥩 مشويات (<span data-cat-count="وجبات ومكس جريل">60</span>)</button>
+                <button class="floating-cat-btn" onclick="goToMenuCategory('بيتزا ومقبلات')">🍕 بيتزا (<span data-cat-count="بيتزا ومقبلات">60</span>)</button>
                 <button class="floating-cat-btn active" onclick="scrollToFeatured()">🔥 الأكثر طلباً</button>
-                <button class="floating-cat-btn" onclick="goToMenuCategory('موهيتو ومنعشات')">🍹 موهيتو (<span data-cat-count="موهيتو ومنعشات">30</span>)</button>
-                <button class="floating-cat-btn" onclick="goToMenuCategory('عصائر وسموذي')">🥤 عصائر (<span data-cat-count="عصائر وسموذي">30</span>)</button>
-                <button class="floating-cat-btn" onclick="goToMenuCategory('غازية وساخنة')">☕ غازية وساخنة (<span data-cat-count="غازية وساخنة">30</span>)</button>
+                <button class="floating-cat-btn" onclick="goToMenuCategory('موهيتو ومنعشات')">🍹 موهيتو (<span data-cat-count="موهيتو ومنعشات">60</span>)</button>
+                <button class="floating-cat-btn" onclick="goToMenuCategory('عصائر وسموذي')">🥤 عصائر (<span data-cat-count="عصائر وسموذي">60</span>)</button>
+                <button class="floating-cat-btn" onclick="goToMenuCategory('غازية وساخنة')">☕ غازية وساخنة (<span data-cat-count="غازية وساخنة">60</span>)</button>
                 <button class="floating-cat-btn" onclick="switchPage('track')">🛵 متابعة طلبك</button>
             </div>
         </div>
@@ -1497,7 +1584,7 @@
             <div class="section-header-row">
                 <h2 class="section-title-lg">الأكثر طلباً 🔥</h2>
                 <div class="section-actions-left">
-                    <button class="section-link-blue" onclick="switchPage('menu')">عرض قائمة الطعام (<span id="featuredMenuTotal">210</span> صنف) ←</button>
+                    <button class="section-link-blue" onclick="switchPage('menu')">عرض قائمة الطعام (<span id="featuredMenuTotal">420</span> صنف) ←</button>
                     <button class="btn-modern" style="border-radius:999px;" onclick="switchPage('track')">متابعة الطلب</button>
                 </div>
             </div>
@@ -1509,21 +1596,21 @@
     <div id="menuPage" class="page-view">
         <div class="menu-page-header">
             <h1 style="font-size: 32px; font-weight: 900;">قائمة طعام ومشروبات أبو كيان 📖</h1>
-            <p style="color: var(--text-muted); font-size: 14px; margin-top: 5px;"><span id="menuHeaderTotal">210</span> صنفاً حقيقياً متوفراً وموزعاً على 7 أقسام رئيسية</p>
+            <p style="color: var(--text-muted); font-size: 14px; margin-top: 5px;"><span id="menuHeaderTotal">420</span> صنفاً حقيقياً متوفراً وموزعاً على 7 أقسام رئيسية</p>
             <div class="search-bar-wrap">
                 <input type="text" id="foodSearchInput" class="search-input" placeholder="🔍 ابحث عن أي صنف، أكلة، مشروب، أو صوص..." onkeyup="filterFoods()">
             </div>
         </div>
 
         <div class="categories-filter" id="menuFilterPills">
-            <button class="cat-chip active" onclick="selectMenuCategory('الكل')">الكل 🌟 (<span id="chipAllTotal">210</span>)</button>
-            <button class="cat-chip" onclick="selectMenuCategory('ساندوتشات برجر ولحوم')">🍔 ساندوتشات برجر ولحوم (<span data-cat-count="ساندوتشات برجر ولحوم">30</span>)</button>
-            <button class="cat-chip" onclick="selectMenuCategory('دجاج ومقرمشات')">🍗 دجاج ومقرمشات (<span data-cat-count="دجاج ومقرمشات">30</span>)</button>
-            <button class="cat-chip" onclick="selectMenuCategory('وجبات ومكس جريل')">🥩 وجبات ومشويات (<span data-cat-count="وجبات ومكس جريل">30</span>)</button>
-            <button class="cat-chip" onclick="selectMenuCategory('بيتزا ومقبلات')">🍕 بيتزا ومقبلات (<span data-cat-count="بيتزا ومقبلات">30</span>)</button>
-            <button class="cat-chip" onclick="selectMenuCategory('موهيتو ومنعشات')">🍹 موهيتو ومنعشات (<span data-cat-count="موهيتو ومنعشات">30</span>)</button>
-            <button class="cat-chip" onclick="selectMenuCategory('عصائر وسموذي')">🥤 عصائر وسموذي (<span data-cat-count="عصائر وسموذي">30</span>)</button>
-            <button class="cat-chip" onclick="selectMenuCategory('غازية وساخنة')">☕ غازية وساخنة (<span data-cat-count="غازية وساخنة">30</span>)</button>
+            <button class="cat-chip active" onclick="selectMenuCategory('الكل')">الكل 🌟 (<span id="chipAllTotal">420</span>)</button>
+            <button class="cat-chip" onclick="selectMenuCategory('ساندوتشات برجر ولحوم')">🍔 ساندوتشات برجر ولحوم (<span data-cat-count="ساندوتشات برجر ولحوم">60</span>)</button>
+            <button class="cat-chip" onclick="selectMenuCategory('دجاج ومقرمشات')">🍗 دجاج ومقرمشات (<span data-cat-count="دجاج ومقرمشات">60</span>)</button>
+            <button class="cat-chip" onclick="selectMenuCategory('وجبات ومكس جريل')">🥩 وجبات ومشويات (<span data-cat-count="وجبات ومكس جريل">60</span>)</button>
+            <button class="cat-chip" onclick="selectMenuCategory('بيتزا ومقبلات')">🍕 بيتزا ومقبلات (<span data-cat-count="بيتزا ومقبلات">60</span>)</button>
+            <button class="cat-chip" onclick="selectMenuCategory('موهيتو ومنعشات')">🍹 موهيتو ومنعشات (<span data-cat-count="موهيتو ومنعشات">60</span>)</button>
+            <button class="cat-chip" onclick="selectMenuCategory('عصائر وسموذي')">🥤 عصائر وسموذي (<span data-cat-count="عصائر وسموذي">60</span>)</button>
+            <button class="cat-chip" onclick="selectMenuCategory('غازية وساخنة')">☕ غازية وساخنة (<span data-cat-count="غازية وساخنة">60</span>)</button>
         </div>
 
         <div class="food-grid" id="allMenuGrid"></div>
@@ -1813,6 +1900,8 @@
                             </div>
                         </div>
 
+                        <div class="district-quick-wrap" id="districtQuickChips"></div>
+
                         <div class="addr-grid-2">
                             <div class="drawer-field">
                                 <label class="addr-sub-label" for="addrStreet">الشارع (Street) <span style="color:#C8321A;">*</span></label>
@@ -1965,6 +2054,7 @@
             getCitiesForRegion,
             getDistrictsForCity,
             detectCountryByPhone,
+            splitDistrictGroups,
         } from '/geo-data.js';
 
         // دالة التمرير صف صف (وحدة وحدة) بمقدار 450 بكسل
@@ -2018,7 +2108,7 @@
             if (unsubscribeMenuHidden) unsubscribeMenuHidden();
 
             unsubscribeMenuItems = onSnapshot(
-                query(collection(db, 'menuItems'), where('active', '==', true), limit(250)),
+                query(collection(db, 'menuItems'), where('active', '==', true), limit(500)),
                 (customSnap) => {
                     customMenuItems = customSnap.docs.map((d) => {
                         const data = d.data();
@@ -2039,7 +2129,7 @@
             );
 
             unsubscribeMenuHidden = onSnapshot(
-                query(collection(db, 'menuHidden'), where('hidden', '==', true), limit(250)),
+                query(collection(db, 'menuHidden'), where('hidden', '==', true), limit(500)),
                 (hiddenSnap) => {
                     hiddenMenuIds = new Set(hiddenSnap.docs.map((d) => String(d.data().itemId || d.id)));
                     rebuildMenuData();
@@ -2453,6 +2543,60 @@
             btn.classList.add('placeholder');
             btn.disabled = !!disabled;
             if (clr) clr.style.display = 'none';
+            renderDistrictQuickChips();
+        }
+
+        function renderDistrictQuickChips() {
+            const box = document.getElementById('districtQuickChips');
+            if (!box) return;
+            if (!selectedCountryCode || !selectedRegion || !selectedCity) {
+                box.classList.remove('has-items');
+                box.innerHTML = '';
+                return;
+            }
+            const dists = getDistrictsForCity(selectedCountryCode, selectedRegion, selectedCity);
+            if (!dists.length) {
+                box.classList.remove('has-items');
+                box.innerHTML = '';
+                return;
+            }
+            const { numberedGroups, named } = splitDistrictGroups(dists);
+            let html = '';
+
+            if (numberedGroups.length) {
+                html += numberedGroups.map((g) => `
+                    <div class="district-group-row">
+                        <span class="district-group-label">${escapeHtml(g.prefix)} (${g.items.map((x) => x.label).join('-')})</span>
+                        <div class="district-num-row">
+                            ${g.items.map((item) => `
+                                <button type="button" class="district-num-chip ${selectedDistrict === item.value ? 'active' : ''}" data-val="${escapeHtml(item.value)}" onclick="selectQuickDistrict(this.dataset.val)">${escapeHtml(item.label)}</button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+            }
+            if (named.length) {
+                html += `
+                    <div class="district-group-row">
+                        ${numberedGroups.length ? '<span class="district-group-label" style="margin-top:4px;">أحياء ومناطق أخرى</span>' : '<span class="district-group-label">اختر الحي أو المنطقة</span>'}
+                        <div class="district-named-row">
+                            ${named.map((n) => `
+                                <button type="button" class="district-named-chip ${selectedDistrict === n ? 'active' : ''}" data-val="${escapeHtml(n)}" onclick="selectQuickDistrict(this.dataset.val)">${escapeHtml(n)}</button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+            box.innerHTML = html;
+            box.classList.add('has-items');
+        }
+
+        function selectQuickDistrict(val) {
+            if (selectedDistrict === val) {
+                clearGeoField('district');
+                return;
+            }
+            selectPickerValue('district', val);
         }
 
         function resetGeoSelection() {
@@ -2547,11 +2691,34 @@
 
             const filtered = options.filter((opt) => !q || opt.toLowerCase().includes(q));
             const rawTrim = String(queryText || '').trim();
-            let html = filtered.map((opt) => `
-                <div class="picker-option ${opt === activeVal ? 'selected' : ''}" data-val="${escapeHtml(opt)}" onclick="selectPickerValue('${kind}', this.dataset.val)">
-                    <span>${escapeHtml(opt)}</span>
-                </div>
-            `).join('');
+            let html = '';
+
+            if (kind === 'district' && filtered.length) {
+                const { numberedGroups, named } = splitDistrictGroups(filtered);
+                if (numberedGroups.length) {
+                    html += numberedGroups.map((g) => `
+                        <div class="picker-num-section">
+                            <span class="district-group-label">${escapeHtml(g.prefix)} (${g.items.map((x) => x.label).join('-')})</span>
+                            <div class="district-num-row">
+                                ${g.items.map((item) => `
+                                    <button type="button" class="district-num-chip ${activeVal === item.value ? 'active' : ''}" data-val="${escapeHtml(item.value)}" onclick="selectPickerValue('district', this.dataset.val)">${escapeHtml(item.label)}</button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `).join('');
+                }
+                html += named.map((opt) => `
+                    <div class="picker-option ${opt === activeVal ? 'selected' : ''}" data-val="${escapeHtml(opt)}" onclick="selectPickerValue('district', this.dataset.val)">
+                        <span>${escapeHtml(opt)}</span>
+                    </div>
+                `).join('');
+            } else {
+                html = filtered.map((opt) => `
+                    <div class="picker-option ${opt === activeVal ? 'selected' : ''}" data-val="${escapeHtml(opt)}" onclick="selectPickerValue('${kind}', this.dataset.val)">
+                        <span>${escapeHtml(opt)}</span>
+                    </div>
+                `).join('');
+            }
 
             // Allow typing a custom neighborhood/city when not found in list
             if ((kind === 'city' || kind === 'district') && rawTrim && !options.includes(rawTrim)) {
@@ -2591,6 +2758,7 @@
                 document.getElementById('addrDistrictLabel').innerText = val;
                 document.getElementById('districtTriggerBtn').classList.remove('placeholder');
                 document.getElementById('clearDistrictBtn').style.display = 'inline';
+                renderDistrictQuickChips();
             }
             closeAllPickers();
         }
@@ -3009,7 +3177,7 @@
                 </div>
                 ${canCancel ? `
                     <div style="margin-top:12px; text-align:left;">
-                        <button class="btn-modern" data-order-id="${escapeHtml(found.id)}" onclick="cancelMyOrder(this.dataset.orderId)" style="color:#DC2626; border-color:#FCA5A5;">❌ إلغاء الطلب (خصم 10%)</button>
+                        <button class="btn-modern" data-order-id="${escapeHtml(found.id)}" onclick="cancelMyOrder(this.dataset.orderId)" style="color:#DC2626; border-color:#FCA5A5;">❌ إلغاء الطلب</button>
                     </div>
                 ` : ''}
             `;
@@ -3027,16 +3195,14 @@
             const ord = userOrdersCache.find(o => o.id === orderId);
             if (!ord || ord.status !== ORDER_STATUS_PENDING) return;
             const total = Number(ord.totalAmount) || 0;
-            const fee = Math.round(total * 0.1);
-            const refund = Math.max(0, total - fee);
-            if (!confirm(`هل تريد إلغاء الطلب #${ord.orderNo}؟ سيتم خصم ${fee} ج.م (10%) واسترداد ${refund} ج.م.`)) {
+            if (!confirm(`هل تريد إلغاء الطلب #${ord.orderNo} بدون أي رسوم؟`)) {
                 return;
             }
             try {
                 await updateDoc(doc(db, 'orders', orderId), {
                     status: ORDER_STATUS_CANCELLED,
-                    cancellationFee: fee,
-                    refundAmount: refund,
+                    cancellationFee: 0,
+                    refundAmount: total,
                     updatedAt: serverTimestamp(),
                 });
             } catch (error) {
@@ -3104,6 +3270,7 @@
             togglePicker,
             filterPickerOptions,
             selectPickerValue,
+            selectQuickDistrict,
             clearGeoField,
             resetGeoSelection,
             toggleAddressCard,

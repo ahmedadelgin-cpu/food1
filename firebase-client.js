@@ -41,7 +41,7 @@ export const ORDER_STATUS_PENDING = 'قيد الانتظار ⏳';
 export const ORDER_STATUS_COOKING = 'جاري التحضير في المطبخ 👨‍🍳';
 export const ORDER_STATUS_DELIVERY = 'خرج مع الدليفري 🛵';
 export const ORDER_STATUS_DONE = 'تم التسليم بنجاح ✅';
-export const ORDER_STATUS_CANCELLED = 'ملغي بخصم 10% ❌';
+export const ORDER_STATUS_CANCELLED = 'ملغي ❌';
 
 export const OperationType = Object.freeze({
   CREATE: 'create',

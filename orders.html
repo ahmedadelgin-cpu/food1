@@ -942,7 +942,7 @@
 
                 <nav class="top-nav">
                     <a href="index.html">الرئيسية</a>
-                    <a href="index.html#menu" id="navMenuCountLink">قائمة الطعام (210 صنف)</a>
+                    <a href="index.html#menu" id="navMenuCountLink">قائمة الطعام (420 صنف)</a>
                     <a href="index.html#track">متابعة الطلب</a>
                     <a href="orders.html" class="active">لوحة الطلبات والمنيو</a>
                 </nav>
@@ -1002,7 +1002,7 @@
                     📋 سجل الطلبات (<span id="tabOrdersBadge">0</span>)
                 </button>
                 <button class="section-tab-btn" id="tabBtnProducts" onclick="switchAdminTab('products')">
-                    🍽️ إدارة المنتجات والمنيو (<span id="tabProductsBadge">210</span>)
+                    🍽️ إدارة المنتجات والمنيو (<span id="tabProductsBadge">420</span>)
                 </button>
             </div>
 
@@ -1017,7 +1017,7 @@
                             <option value="التحضير">جاري التحضير في المطبخ</option>
                             <option value="الدليفري">خرج مع الدليفري</option>
                             <option value="التسليم">تم التسليم بنجاح</option>
-                            <option value="ملغي">ملغي (خصم 10%)</option>
+                            <option value="ملغي">ملغي</option>
                         </select>
 
                         <select id="deliveryFilterSelect" class="filter-select" onchange="renderOrdersTable()">
@@ -1106,11 +1106,11 @@
                     <option value="جاري التحضير في المطبخ 👨‍🍳">👨‍🍳 جاري التحضير في المطبخ</option>
                     <option value="خرج مع الدليفري 🛵">🛵 خرج مع الدليفري</option>
                     <option value="تم التسليم بنجاح ✅">✅ تم التسليم بنجاح</option>
-                    <option value="ملغي بخصم 10% ❌">❌ ملغي (خصم 10%)</option>
+                    <option value="ملغي ❌">❌ ملغي</option>
                 </select>
             </div>
             <p id="editOrderCancelNote" style="font-size:12.5px; color:var(--text-muted); margin-bottom:16px; line-height:1.6;">
-                عند اختيار الإلغاء يتم تلقائياً حساب رسوم إلغاء 10% والمبلغ المسترد للعميل.
+                عند اختيار الإلغاء يتم إلغاء الطلب بالكامل بدون أي خصم أو رسوم.
             </p>
             <div style="display:flex; gap:10px; justify-content:flex-end;">
                 <button class="btn-outline" onclick="closeModal('orderEditModal')">إلغاء</button>
@@ -1302,7 +1302,7 @@
 
             // 2. Live Menu Items (custom + edited overrides)
             unsubscribeMenuItems = onSnapshot(
-                query(collection(db, 'menuItems'), where('active', '==', true), limit(250)),
+                query(collection(db, 'menuItems'), where('active', '==', true), limit(500)),
                 (snap) => {
                     firestoreMenuIds = new Set(snap.docs.map((d) => String(d.id)));
                     firestoreMenuItems = snap.docs.map((d) => {
@@ -1325,7 +1325,7 @@
 
             // 3. Live Hidden Built-in Markers
             unsubscribeMenuHidden = onSnapshot(
-                query(collection(db, 'menuHidden'), where('hidden', '==', true), limit(250)),
+                query(collection(db, 'menuHidden'), where('hidden', '==', true), limit(500)),
                 (snap) => {
                     hiddenMenuIds = new Set(snap.docs.map((d) => String(d.data().itemId || d.id)));
                     rebuildAdminCatalog();
@@ -1531,7 +1531,7 @@
                                 <option value="${ORDER_STATUS_COOKING}" ${currentStatus.includes('التحضير') ? 'selected' : ''}>جاري التحضير 👨‍🍳</option>
                                 <option value="${ORDER_STATUS_DELIVERY}" ${currentStatus.includes('الدليفري') ? 'selected' : ''}>خرج مع الدليفري 🛵</option>
                                 <option value="${ORDER_STATUS_DONE}" ${currentStatus.includes('التسليم') ? 'selected' : ''}>تم التسليم ✅</option>
-                                <option value="${ORDER_STATUS_CANCELLED}" ${currentStatus.includes('ملغي') ? 'selected' : ''}>ملغي (خصم 10%) ❌</option>
+                                <option value="${ORDER_STATUS_CANCELLED}" ${currentStatus.includes('ملغي') ? 'selected' : ''}>ملغي ❌</option>
                             </select>
                         </td>
                         <td>
@@ -1549,10 +1549,10 @@
         async function updateOrderStatus(docId, newStatus) {
             const ord = ordersCache.find((o) => o.id === docId);
             if (!ord) return;
-            const isCancel = newStatus === ORDER_STATUS_CANCELLED;
+            const isCancel = newStatus === ORDER_STATUS_CANCELLED || String(newStatus).includes('ملغي');
             const total = Number(ord.totalAmount) || 0;
-            const cancellationFee = isCancel ? Math.round(total * 0.1) : 0;
-            const refundAmount = isCancel ? Math.max(0, total - cancellationFee) : 0;
+            const cancellationFee = 0;
+            const refundAmount = isCancel ? total : 0;
             try {
                 await updateDoc(doc(db, 'orders', docId), {
                     status: newStatus,
@@ -1589,7 +1589,7 @@
                 ` : ''}
                 ${isCancelled ? `
                     <div style="margin-top:12px; padding:10px 12px; border-radius:10px; background:var(--danger-soft); border:1px solid #FCA5A5; color:#991B1B; font-size:13px;">
-                        رسوم الإلغاء (10%): <strong>${Number(ord.cancellationFee || 0).toFixed(0)} ج.م</strong> — المسترد للعميل: <strong>${Number(ord.refundAmount || 0).toFixed(0)} ج.م</strong>
+                        تم إلغاء الطلب — المبلغ المسترد للعميل: <strong>${Number(ord.refundAmount || ord.totalAmount || 0).toFixed(0)} ج.م</strong>
                     </div>
                 ` : ''}
                 <div style="margin-top:14px;">
@@ -1610,7 +1610,8 @@
             if (!ord) return;
             editingOrderId = docId;
             document.getElementById('editOrderModalTitle').innerText = `تعديل الطلب #ORD-${ord.orderNo || ord.id}`;
-            document.getElementById('editOrderStatusSelect').value = ord.status || ORDER_STATUS_PENDING;
+            const statusVal = (ord.status || '').includes('ملغي') ? ORDER_STATUS_CANCELLED : (ord.status || ORDER_STATUS_PENDING);
+            document.getElementById('editOrderStatusSelect').value = statusVal;
             openModal('orderEditModal');
         }
 
