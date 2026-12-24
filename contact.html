@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تواصل معنا والموقع وأكواد الخصم | مطعم أبو كيان</title>
+    <meta name="description" content="عنوان مطعم أبو كيان، أرقام الهاتف، الواتساب، البريد الإلكتروني، موقعنا على الخريطة، وأحدث أكواد الخصم والعروض.">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #C8321A;
+            --primary-dark: #96200E;
+            --primary-soft: #FFF1E8;
+            --accent: #D97706;
+            --accent-soft: #FEF3C7;
+            --whatsapp: #16A34A;
+            --whatsapp-dark: #15803D;
+            --bg-page: #F9F6F2;
+            --card-bg: #FFFFFF;
+            --text-dark: #1C1410;
+            --text-muted: #6B5B53;
+            --border: #E8DDD3;
+            --shadow-sm: 0 4px 14px rgba(28, 20, 16, 0.05);
+            --shadow-md: 0 14px 32px rgba(200, 50, 26, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Tajawal', sans-serif;
+        }
+
+        body {
+            background: var(--bg-page);
+            color: var(--text-dark);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* ===== الهيدر الموحد ===== */
+        header {
+            background: rgba(255, 252, 248, 0.96);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-inner {
+            max-width: 1220px;
+            margin: 0 auto;
+            padding: 14px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .brand-logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--primary);
+            font-size: 22px;
+            font-weight: 900;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            list-style: none;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-muted);
+            font-size: 14.5px;
+            font-weight: 700;
+            padding: 8px 14px;
+            border-radius: 999px;
+            transition: 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary);
+            background: var(--primary-soft);
+        }
+
+        .nav-links a.active {
+            color: var(--primary-dark);
+            background: var(--primary-soft);
+            font-weight: 800;
+        }
+
+        .header-cta {
+            text-decoration: none;
+            background: var(--primary);
+            color: #FFFFFF;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 800;
+            transition: 0.2s;
+            box-shadow: 0 6px 16px rgba(200, 50, 26, 0.22);
+        }
+
+        .header-cta:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        /* ===== البانر العلوي ===== */
+        .hero-band {
+            background: linear-gradient(135deg, #8F1D0E 0%, #C8321A 55%, #E05A2B 100%);
+            color: #FFFFFF;
+            padding: 54px 20px 64px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-band::after {
+            content: '';
+            position: absolute;
+            inset: auto 0 0 0;
+            height: 28px;
+            background: var(--bg-page);
+            border-radius: 36px 36px 0 0;
+        }
+
+        .hero-inner {
+            max-width: 820px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+
+        .hero-title {
+            font-size: clamp(28px, 4vw, 42px);
+            font-weight: 900;
+            margin-bottom: 10px;
+            line-height: 1.25;
+        }
+
+        .hero-sub {
+            font-size: 16px;
+            color: rgba(255, 248, 242, 0.92);
+            margin-bottom: 26px;
+        }
+
+        .hero-actions {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn-hero {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            padding: 12px 22px;
+            border-radius: 999px;
+            font-size: 14.5px;
+            font-weight: 800;
+            transition: 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-hero-white {
+            background: #FFFFFF;
+            color: var(--primary-dark);
+            box-shadow: 0 10px 24px rgba(28, 20, 16, 0.16);
+        }
+
+        .btn-hero-white:hover {
+            transform: translateY(-2px);
+            background: var(--primary-soft);
+        }
+
+        .btn-hero-wa {
+            background: var(--whatsapp);
+            color: #FFFFFF;
+            box-shadow: 0 10px 24px rgba(22, 163, 74, 0.28);
+        }
+
+        .btn-hero-wa:hover {
+            background: var(--whatsapp-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-hero-ghost {
+            background: rgba(255, 255, 255, 0.16);
+            color: #FFFFFF;
+            border: 1.5px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .btn-hero-ghost:hover {
+            background: rgba(255, 255, 255, 0.26);
+        }
+
+        /* ===== الحاوية الرئيسية ===== */
+        .page-container {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 18px 20px 64px;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .section-head h2 {
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--text-dark);
+        }
+
+        .section-head p {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        /* ===== بطاقات طرق التواصل ===== */
+        .contact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+            margin-bottom: 34px;
+        }
+
+        .contact-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .contact-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .contact-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            background: var(--primary-soft);
+            margin-bottom: 10px;
+        }
+
+        .contact-icon.wa {
+            background: #DCFCE7;
+        }
+
+        .contact-icon.mail {
+            background: #FEF3C7;
+        }
+
+        .contact-icon.hours {
+            background: #EFF6FF;
+        }
+
+        .contact-label {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .contact-value {
+            font-size: 16.5px;
+            font-weight: 800;
+            color: var(--text-dark);
+            word-break: break-word;
+            line-height: 1.5;
+        }
+
+        .contact-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-card {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 9px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 800;
+            text-decoration: none;
+            border: 1px solid var(--border);
+            background: #FBF8F5;
+            color: var(--text-dark);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-card:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--primary-soft);
+        }
+
+        .btn-card.primary {
+            background: var(--primary);
+            color: #FFFFFF;
+            border-color: var(--primary);
+        }
+
+        .btn-card.primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-card.wa {
+            background: var(--whatsapp);
+            color: #FFFFFF;
+            border-color: var(--whatsapp);
+        }
+
+        .btn-card.wa:hover {
+            background: var(--whatsapp-dark);
+        }
+
+        /* ===== قسم الخريطة والموقع ===== */
+        .map-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 38px;
+        }
+
+        .map-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .map-header h3 {
+            font-size: 20px;
+            font-weight: 900;
+            margin-bottom: 2px;
+        }
+
+        .map-header p {
+            font-size: 13.5px;
+            color: var(--text-muted);
+        }
+
+        .map-frame-wrap {
+            width: 100%;
+            height: 360px;
+            background: #EFE7DF;
+            position: relative;
+        }
+
+        .map-frame-wrap iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+        }
+
+        /* ===== قسم أكواد الخصم والعروض ===== */
+        .promo-section {
+            margin-bottom: 38px;
+        }
+
+        .promo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 16px;
+        }
+
+        .promo-card {
+            background: linear-gradient(135deg, #FFFFFF 0%, #FFF7F1 100%);
+            border: 1.5px solid #F3C4B0;
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .promo-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .promo-discount-badge {
+            background: var(--primary);
+            color: #FFFFFF;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 13.5px;
+            font-weight: 900;
+        }
+
+        .promo-min-order {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+            background: var(--accent-soft);
+            color: #92400E;
+            padding: 4px 10px;
+            border-radius: 8px;
+        }
+
+        .promo-desc {
+            font-size: 14.5px;
+            color: var(--text-dark);
+            font-weight: 700;
+            min-height: 22px;
+        }
+
+        .promo-code-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #FFFFFF;
+            border: 2px dashed var(--primary);
+            border-radius: 12px;
+            padding: 10px 14px;
+        }
+
+        .promo-code-text {
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--primary-dark);
+            letter-spacing: 1px;
+            direction: ltr;
+        }
+
+        .promo-card-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .promo-card-actions .btn-card {
+            flex: 1;
+        }
+
+        /* ===== روابط التواصل الاجتماعي ===== */
+        .social-bar {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 22px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .social-bar h3 {
+            font-size: 18px;
+            font-weight: 900;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .social-link-btn {
+            text-decoration: none;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #FFFFFF;
+            background: var(--text-dark);
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .social-link-btn.fb { background: #1877F2; }
+        .social-link-btn.ig { background: linear-gradient(45deg, #F58529, #DD2A7B, #8134AF); }
+        .social-link-btn.tt { background: #111827; }
+        .social-link-btn:hover { transform: translateY(-2px); opacity: 0.94; }
+
+        /* ===== الفوتر ===== */
+        footer {
+            background: #1C1410;
+            color: #E7DDD5;
+            padding: 28px 20px;
+            text-align: center;
+            font-size: 13.5px;
+        }
+
+        footer a {
+            color: #FDBA74;
+            text-decoration: none;
+            font-weight: 700;
+            margin: 0 8px;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* ===== Toast ===== */
+        #toastMsg {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #1C1410;
+            color: #FFFFFF;
+            padding: 11px 22px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 800;
+            box-shadow: 0 12px 30px rgba(28, 20, 16, 0.28);
+            opacity: 0;
+            pointer-events: none;
+            transition: 0.25s ease;
+            z-index: 999;
+        }
+
+        #toastMsg.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @media (max-width: 640px) {
+            .header-inner {
+                justify-content: center;
+            }
+            .map-frame-wrap {
+                height: 290px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-inner">
+            <a href="index.html" class="brand-logo">
+                <span>🍔</span>
+                <span id="headerStoreName">مطعم أبو كيان</span>
+            </a>
+
+            <nav>
+                <ul class="nav-links">
+                    <li><a href="index.html">الرئيسية</a></li>
+                    <li><a href="index.html#menu">قائمة الطعام</a></li>
+                    <li><a href="index.html#track">متابعة الطلب</a></li>
+                    <li><a href="contact.html" class="active">تواصل معنا والعروض</a></li>
+                </ul>
+            </nav>
+
+            <a href="index.html#menu" class="header-cta">🍽️ اطلب الآن</a>
+        </div>
+    </header>
+
+    <section class="hero-band">
+        <div class="hero-inner">
+            <div class="hero-eyebrow">📍 العنوان • أرقام التواصل • أكواد الخصم</div>
+            <h1 class="hero-title" id="heroStoreName">تواصل مع مطعم أبو كيان</h1>
+            <p class="hero-sub">يسعدنا دائماً تواصلك معنا للطلبات والاستفسارات والشكاوى — كما يمكنك نسخ أحدث أكواد الخصم واستخدامها مباشرة في السلة.</p>
+            <div class="hero-actions">
+                <a id="heroCallBtn" href="tel:01000000000" class="btn-hero btn-hero-white">📞 اتصل بنا الآن</a>
+                <a id="heroWaBtn" href="#" target="_blank" rel="noopener" class="btn-hero btn-hero-wa">💬 واتساب مباشر</a>
+                <a id="heroMapBtn" href="#mapSection" class="btn-hero btn-hero-ghost">📍 موقعنا على الخريطة</a>
+            </div>
+        </div>
+    </section>
+
+    <main class="page-container">
+
+        <!-- بطاقات بيانات التواصل -->
+        <div class="section-head">
+            <div>
+                <h2>جميع طرق التواصل معنا</h2>
+                <p>اختر الطريقة المناسبة لك للتواصل المباشر مع خدمة العملاء والمطعم</p>
+            </div>
+        </div>
+
+        <section class="contact-grid">
+            <!-- العنوان -->
+            <div class="contact-card">
+                <div>
+                    <div class="contact-icon">📍</div>
+                    <div class="contact-label">عنوان المطعم</div>
+                    <div class="contact-value" id="addressValue">مدينة نصر، القاهرة، جمهورية مصر العربية</div>
+                </div>
+                <div class="contact-actions">
+                    <button type="button" class="btn-card primary" onclick="copyText('addressValue', 'تم نسخ العنوان بنجاح')">📋 نسخ العنوان</button>
+                    <a id="addressMapLink" href="#" target="_blank" rel="noopener" class="btn-card">الاتجاهات ↗</a>
+                </div>
+            </div>
+
+            <!-- أرقام الهاتف -->
+            <div class="contact-card">
+                <div>
+                    <div class="contact-icon">📞</div>
+                    <div class="contact-label">أرقام الهاتف والطلبات</div>
+                    <div class="contact-value" dir="ltr" style="text-align:right;" id="phonePrimaryValue">01000000000</div>
+                    <div class="contact-value" dir="ltr" style="text-align:right; font-size:15px; color:var(--text-muted); margin-top:4px; display:none;" id="phoneSecondaryValue"></div>
+                </div>
+                <div class="contact-actions">
+                    <a id="phonePrimaryHref" href="tel:01000000000" class="btn-card primary">📞 اتصال سريع</a>
+                    <a id="phoneSecondaryHref" href="#" class="btn-card" style="display:none;">📞 الرقم الثاني</a>
+                    <button type="button" class="btn-card" onclick="copyText('phonePrimaryValue', 'تم نسخ رقم الهاتف')">نسخ</button>
+                </div>
+            </div>
+
+            <!-- واتساب -->
+            <div class="contact-card">
+                <div>
+                    <div class="contact-icon wa">💬</div>
+                    <div class="contact-label">واتساب للطلبات السريعة</div>
+                    <div class="contact-value" dir="ltr" style="text-align:right;" id="whatsappValue">01000000000</div>
+                </div>
+                <div class="contact-actions">
+                    <a id="whatsappHref" href="#" target="_blank" rel="noopener" class="btn-card wa">💬 فتح محادثة واتساب</a>
+                    <button type="button" class="btn-card" onclick="copyText('whatsappValue', 'تم نسخ رقم الواتساب')">نسخ</button>
+                </div>
+            </div>
+
+            <!-- البريد الإلكتروني -->
+            <div class="contact-card">
+                <div>
+                    <div class="contact-icon mail">✉️</div>
+                    <div class="contact-label">البريد الإلكتروني</div>
+                    <div class="contact-value" dir="ltr" style="text-align:right; font-size:15.5px;" id="emailValue">info@abukayan.com</div>
+                </div>
+                <div class="contact-actions">
+                    <a id="emailHref" href="mailto:info@abukayan.com" class="btn-card primary">✉️ إرسال إيميل</a>
+                    <button type="button" class="btn-card" onclick="copyText('emailValue', 'تم نسخ البريد الإلكتروني')">نسخ</button>
+                </div>
+            </div>
+
+            <!-- مواعيد العمل -->
+            <div class="contact-card">
+                <div>
+                    <div class="contact-icon hours">🕒</div>
+                    <div class="contact-label">مواعيد العمل والتوصيل</div>
+                    <div class="contact-value" id="workingHoursValue">يومياً من 12:00 ظهراً حتى 3:00 صباحاً</div>
+                </div>
+                <div class="contact-actions">
+                    <a href="index.html#menu" class="btn-card primary">🍽️ تصفح المنيو واطلب</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- قسم الخريطة والموقع -->
+        <section class="map-card" id="mapSection">
+            <div class="map-header">
+                <div>
+                    <h3>🗺️ موقعنا على الخريطة</h3>
+                    <p id="mapAddressSubtitle">مدينة نصر، القاهرة، جمهورية مصر العربية</p>
+                </div>
+                <a id="mapExternalBtn" href="#" target="_blank" rel="noopener" class="btn-card primary">
+                    افتح في خرائط Google ↗
+                </a>
+            </div>
+            <div class="map-frame-wrap">
+                <iframe id="storeMapIframe" title="موقع مطعم أبو كيان على الخريطة" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+            </div>
+        </section>
+
+        <!-- قسم أكواد الخصم -->
+        <section class="promo-section" id="promosSection">
+            <div class="section-head">
+                <div>
+                    <h2>🎁 أكواد الخصم والعروض المتاحة</h2>
+                    <p>انسخ أي كود خصم وفعّله مباشرة عند إتمام طلبك في سلة المشتريات</p>
+                </div>
+            </div>
+            <div class="promo-grid" id="promoCodesGrid"></div>
+        </section>
+
+        <!-- حسابات التواصل الاجتماعي (تظهر فقط عند إضافة روابطها) -->
+        <section class="social-bar" id="socialSection" style="display:none;">
+            <div>
+                <h3>تابعنا على منصات التواصل الاجتماعي</h3>
+                <p style="font-size:13.5px; color:var(--text-muted);">لأحدث العروض والأطباق الجديدة يومياً</p>
+            </div>
+            <div class="social-links" id="socialLinksWrap"></div>
+        </section>
+
+    </main>
+
+    <footer>
+        <p id="footerCopy">© 2026 مطعم أبو كيان — جميع الحقوق محفوظة</p>
+        <div style="margin-top:8px;">
+            <a href="index.html">الرئيسية</a>
+            <a href="index.html#menu">قائمة الطعام</a>
+            <a href="index.html#track">متابعة الطلب</a>
+            <a href="contact.html">تواصل معنا</a>
+        </div>
+    </footer>
+
+    <div id="toastMsg"></div>
+
+    <script type="module">
+        import {
+            db,
+            doc,
+            collection,
+            query,
+            where,
+            limit,
+            onSnapshot,
+            escapeHtml,
+            safeExternalUrl,
+            buildWhatsappUrl,
+            buildTelHref,
+            DEFAULT_STORE_SETTINGS,
+            DEFAULT_PROMO_CODES,
+        } from '/firebase-client.js';
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toastMsg');
+            if (!el) return;
+            el.innerText = msg;
+            el.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+        }
+
+        function copyRawText(text, successMsg) {
+            if (!text) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+            } else {
+                fallbackCopy(text, successMsg);
+            }
+        }
+
+        function fallbackCopy(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch {
+                showToast('تم تجهيز النص للنسخ يدوياً');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function copyText(elementId, successMsg) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            copyRawText(el.innerText.trim(), successMsg);
+        }
+
+        function applyStoreSettings(raw) {
+            const s = { ...DEFAULT_STORE_SETTINGS, ...(raw || {}) };
+            const storeName = s.storeName || DEFAULT_STORE_SETTINGS.storeName;
+            const address = s.address || DEFAULT_STORE_SETTINGS.address;
+            const phone1 = s.phonePrimary || '';
+            const phone2 = s.phoneSecondary || '';
+            const waPhone = s.whatsappNumber || phone1;
+            const email = s.email || '';
+            const hours = s.workingHours || DEFAULT_STORE_SETTINGS.workingHours;
+
+            document.getElementById('headerStoreName').innerText = storeName;
+            document.getElementById('heroStoreName').innerText = `تواصل مع ${storeName}`;
+            document.getElementById('footerCopy').innerText = `© 2026 ${storeName} — جميع الحقوق محفوظة`;
+            document.title = `تواصل معنا والموقع وأكواد الخصم | ${storeName}`;
+
+            document.getElementById('addressValue').innerText = address || 'سيتم إضافة العنوان قريباً';
+            document.getElementById('mapAddressSubtitle').innerText = address || storeName;
+            document.getElementById('workingHoursValue').innerText = hours;
+
+            const phone1Href = buildTelHref(phone1);
+            const phonePrimaryEl = document.getElementById('phonePrimaryValue');
+            const phonePrimaryBtn = document.getElementById('phonePrimaryHref');
+            const heroCallBtn = document.getElementById('heroCallBtn');
+            phonePrimaryEl.innerText = phone1 || 'غير محدد';
+            if (phone1Href) {
+                phonePrimaryBtn.href = phone1Href;
+                phonePrimaryBtn.style.display = 'inline-flex';
+                heroCallBtn.href = phone1Href;
+                heroCallBtn.style.display = 'inline-flex';
+            } else {
+                phonePrimaryBtn.style.display = 'none';
+                heroCallBtn.style.display = 'none';
+            }
+
+            const phone2El = document.getElementById('phoneSecondaryValue');
+            const phone2Btn = document.getElementById('phoneSecondaryHref');
+            const phone2Href = buildTelHref(phone2);
+            if (phone2 && phone2Href) {
+                phone2El.innerText = phone2;
+                phone2El.style.display = 'block';
+                phone2Btn.href = phone2Href;
+                phone2Btn.style.display = 'inline-flex';
+            } else {
+                phone2El.style.display = 'none';
+                phone2Btn.style.display = 'none';
+            }
+
+            const waUrl = buildWhatsappUrl(waPhone, `مرحباً ${storeName}، أريد الاستفسار عن الطلبات والعروض`);
+            document.getElementById('whatsappValue').innerText = waPhone || 'غير محدد';
+            const waBtn = document.getElementById('whatsappHref');
+            const heroWaBtn = document.getElementById('heroWaBtn');
+            if (waUrl) {
+                waBtn.href = waUrl;
+                waBtn.style.display = 'inline-flex';
+                heroWaBtn.href = waUrl;
+                heroWaBtn.style.display = 'inline-flex';
+            } else {
+                waBtn.style.display = 'none';
+                heroWaBtn.style.display = 'none';
+            }
+
+            document.getElementById('emailValue').innerText = email || 'غير محدد';
+            const emailBtn = document.getElementById('emailHref');
+            if (email) {
+                emailBtn.href = `mailto:${encodeURIComponent(email)}`;
+                emailBtn.style.display = 'inline-flex';
+            } else {
+                emailBtn.style.display = 'none';
+            }
+
+            const fallbackMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || storeName)}`;
+            const safeMapUrl = safeExternalUrl(s.mapUrl) || fallbackMapUrl;
+            document.getElementById('addressMapLink').href = safeMapUrl;
+            document.getElementById('mapExternalBtn').href = safeMapUrl;
+
+            const customEmbed = safeExternalUrl(s.mapEmbedUrl);
+            const isSafeGoogleEmbed = customEmbed && /^https:\/\/(www\.)?google\.[a-z.]+\/maps\/embed/i.test(customEmbed);
+            const embedSrc = isSafeGoogleEmbed
+                ? customEmbed
+                : `https://maps.google.com/maps?q=${encodeURIComponent(address || storeName)}&t=&z=14&ie=UTF8&iwloc=&output=embed`;
+            const iframe = document.getElementById('storeMapIframe');
+            if (iframe && iframe.src !== embedSrc) {
+                iframe.src = embedSrc;
+            }
+
+            // روابط التواصل الاجتماعي
+            const socials = [];
+            const fb = safeExternalUrl(s.facebookUrl);
+            const ig = safeExternalUrl(s.instagramUrl);
+            const tt = safeExternalUrl(s.tiktokUrl);
+            if (fb) socials.push(`<a href="${escapeHtml(fb)}" target="_blank" rel="noopener" class="social-link-btn fb">فيسبوك ↗</a>`);
+            if (ig) socials.push(`<a href="${escapeHtml(ig)}" target="_blank" rel="noopener" class="social-link-btn ig">إنستجرام ↗</a>`);
+            if (tt) socials.push(`<a href="${escapeHtml(tt)}" target="_blank" rel="noopener" class="social-link-btn tt">تيك توك ↗</a>`);
+            const socialSection = document.getElementById('socialSection');
+            const socialWrap = document.getElementById('socialLinksWrap');
+            if (socials.length > 0) {
+                socialWrap.innerHTML = socials.join('');
+                socialSection.style.display = 'flex';
+            } else {
+                socialSection.style.display = 'none';
+            }
+        }
+
+        function renderPromoCards(list) {
+            const grid = document.getElementById('promoCodesGrid');
+            if (!grid) return;
+            const promos = list.length > 0 ? list : [...DEFAULT_PROMO_CODES];
+            grid.innerHTML = promos.map((p) => {
+                const code = escapeHtml(String(p.code || '').toUpperCase());
+                const pct = Math.max(1, Math.min(90, Number(p.discountPercent) || 0));
+                const minOrder = Math.max(0, Number(p.minOrder) || 0);
+                const label = escapeHtml(p.label || 'خصم خاص على جميع أصناف المنيو');
+                const minText = minOrder > 0 ? `للطلبات من ${minOrder} ج.م` : 'بدون حد أدنى';
+                return `
+                    <div class="promo-card">
+                        <div class="promo-card-top">
+                            <span class="promo-discount-badge">خصم ${pct}% 🔥</span>
+                            <span class="promo-min-order">${escapeHtml(minText)}</span>
+                        </div>
+                        <div class="promo-desc">${label}</div>
+                        <div class="promo-code-box">
+                            <span class="promo-code-text">${code}</span>
+                            <button type="button" class="btn-card" data-code="${code}" onclick="copyPromoCode(this.dataset.code)">📋 نسخ الكود</button>
+                        </div>
+                        <div class="promo-card-actions">
+                            <a href="index.html?promo=${encodeURIComponent(String(p.code || '').toUpperCase())}#menu" class="btn-card primary">🛒 اطلب واستخدم الكود</a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function copyPromoCode(code) {
+            copyRawText(code, `تم نسخ كود الخصم: ${code} 🎉`);
+        }
+
+        // عرض القيم الافتراضية فوراً قبل وصول استجابة السحابة
+        applyStoreSettings(DEFAULT_STORE_SETTINGS);
+        renderPromoCards([...DEFAULT_PROMO_CODES]);
+
+        // المزامنة المباشرة لبيانات المطعم من Firestore
+        onSnapshot(
+            doc(db, 'storeSettings', 'main'),
+            (snap) => {
+                if (snap.exists()) {
+                    applyStoreSettings(snap.data());
+                } else {
+                    applyStoreSettings(DEFAULT_STORE_SETTINGS);
+                }
+            },
+            (err) => {
+                console.warn('Could not sync storeSettings:', err);
+            },
+        );
+
+        // المزامنة المباشرة لأكواد الخصم الفعالة من Firestore
+        onSnapshot(
+            query(collection(db, 'promoCodes'), where('active', '==', true), limit(50)),
+            (snap) => {
+                const livePromos = snap.docs
+                    .map((d) => ({ id: d.id, ...d.data() }))
+                    .filter((p) => p.active === true && p.code);
+                renderPromoCards(livePromos);
+            },
+            (err) => {
+                console.warn('Could not sync promoCodes:', err);
+            },
+        );
+
+        Object.assign(window, { copyText, copyPromoCode });
+    </script>
+</body>
+</html>

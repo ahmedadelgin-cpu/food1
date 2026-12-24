@@ -1533,11 +1533,11 @@
             <li class="nav-item" id="nav-menu" onclick="switchPage('menu')">قائمة الطعام (<span id="navMenuTotal">420</span> صنف)</li>
             <li class="nav-item" id="nav-track" onclick="switchPage('track')">متابعة الطلب</li>
             <li class="nav-item" onclick="scrollToFeatured()">الأكثر طلباً</li>
+            <li class="nav-item"><a href="contact.html" style="color:inherit; text-decoration:none; display:inline-block;">تواصل معنا والعروض</a></li>
         </ul>
 
         <div class="header-btns">
             <button id="authHeaderBtn" class="btn-modern btn-header-ghost" onclick="handleCustomerGoogleAuth()">🔑 دخول Google</button>
-            <a href="orders.html" class="btn-modern btn-header-ghost">📋 لوحة الطلبات والمنيو ↗</a>
             <button class="btn-header-cart" onclick="openCartModal()">
                 <span class="header-cart-icon">
                     🛒
@@ -1659,6 +1659,40 @@
         </div>
     </div>
 
+    <!-- فوتر المطعم الموحد -->
+    <footer style="background:#1C1410; color:#EAE0D8; padding:34px 20px 92px; margin-top:44px; border-top:3px solid var(--primary);">
+        <div style="max-width:1180px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:22px; text-align:right;">
+            <div>
+                <div style="font-size:20px; font-weight:900; color:#FFFFFF; margin-bottom:8px;">🍔 <span id="footerStoreName">مطعم أبو كيان</span></div>
+                <p style="font-size:13.5px; color:#C9BDB4; line-height:1.7;">أشهى البرجر والمشويات على الفحم والبيتزا والموهيتو الطازج — محضرة لك يومياً بأطيب طعم.</p>
+            </div>
+            <div>
+                <div style="font-size:14.5px; font-weight:900; color:#FFFFFF; margin-bottom:8px;">📍 العنوان والمواعيد</div>
+                <p id="footerAddress" style="font-size:13.5px; color:#C9BDB4; line-height:1.7;">مدينة نصر، القاهرة، جمهورية مصر العربية</p>
+                <p id="footerHours" style="font-size:13px; color:#FDBA74; margin-top:6px;">يومياً من 12:00 ظهراً حتى 3:00 صباحاً</p>
+            </div>
+            <div>
+                <div style="font-size:14.5px; font-weight:900; color:#FFFFFF; margin-bottom:8px;">📞 تواصل معنا</div>
+                <div style="display:flex; flex-direction:column; gap:6px; font-size:13.5px;">
+                    <a id="footerPhoneLink" href="tel:01000000000" style="color:#FDE68A; text-decoration:none; direction:ltr; text-align:right;">01000000000</a>
+                    <a id="footerWaLink" href="contact.html" target="_blank" rel="noopener" style="color:#86EFAC; text-decoration:none;">💬 واتساب مباشر</a>
+                    <a id="footerEmailLink" href="mailto:info@abukayan.com" style="color:#C9BDB4; text-decoration:none; direction:ltr; text-align:right;">info@abukayan.com</a>
+                </div>
+            </div>
+            <div>
+                <div style="font-size:14.5px; font-weight:900; color:#FFFFFF; margin-bottom:8px;">🎁 روابط سريعة</div>
+                <div style="display:flex; flex-direction:column; gap:7px; font-size:13.5px;">
+                    <a href="contact.html" style="color:#FFFFFF; text-decoration:none; font-weight:700;">📍 العنوان والموقع وأكواد الخصم ←</a>
+                    <a href="#menu" onclick="switchPage('menu')" style="color:#C9BDB4; text-decoration:none;">📖 قائمة الطعام الكاملة</a>
+                    <a href="#track" onclick="switchPage('track')" style="color:#C9BDB4; text-decoration:none;">🛵 متابعة طلبك</a>
+                </div>
+            </div>
+        </div>
+        <div style="max-width:1180px; margin:22px auto 0; padding-top:14px; border-top:1px solid rgba(255,255,255,0.1); text-align:center; font-size:12.5px; color:#A89A8F;">
+            © 2026 <span id="footerStoreCopy">مطعم أبو كيان</span> — جميع الحقوق محفوظة
+        </div>
+    </footer>
+
     <!-- نافذة تخصيص الإضافات بـ + و - -->
     <div class="modal-overlay" id="customizeModal">
         <div class="modal-box">
@@ -1773,9 +1807,10 @@
 
                 <!-- كود الخصم -->
                 <div class="promo-row">
-                    <input type="text" id="couponCode" class="drawer-input" placeholder="كود الخصم (مثال: KAYAN2026)">
+                    <input type="text" id="couponCode" class="drawer-input" placeholder="كود الخصم (مثال: KAYAN2026)" style="text-transform:uppercase;">
                     <button type="button" class="promo-apply-btn" onclick="applyPromoCode()">تطبيق</button>
                 </div>
+                <div id="promoStatusMsg" style="display:none; font-size:12px; font-weight:700; margin:-8px 2px 12px; padding:7px 11px; border-radius:10px;"></div>
 
                 <div class="cart-section-heading">🍽️ تفاصيل الطلب والتجهيز بالمطبخ</div>
 
@@ -1990,7 +2025,7 @@
                         <span id="summarySubtotal">0 ج.م</span>
                     </div>
                     <div class="summary-line discount" id="summaryDiscountRow" style="display:none;">
-                        <span>خصم الكود (20%)</span>
+                        <span id="summaryDiscountLabel">خصم الكود</span>
                         <span id="summaryDiscountVal">-0 ج.م</span>
                     </div>
                     <div class="summary-line">
@@ -2040,6 +2075,10 @@
             MAX_ITEMS_PER_ORDER,
             ORDER_STATUS_PENDING,
             ORDER_STATUS_CANCELLED,
+            DEFAULT_STORE_SETTINGS,
+            DEFAULT_PROMO_CODES,
+            buildWhatsappUrl,
+            buildTelHref,
         } from '/firebase-client.js';
         import {
             BASE_MENU_ITEMS,
@@ -2067,6 +2106,8 @@
         let menuData = mergeMenuCatalog(BASE_MENU_ITEMS, [], new Set());
         let userCart = [];
         let discountRate = 0;
+        let appliedPromoObj = null;
+        let livePromoCodes = [...DEFAULT_PROMO_CODES];
         let currentUser = null;
         let isUserAdmin = false;
         let currentMenuCategory = 'الكل';
@@ -2136,6 +2177,77 @@
                 },
                 (error) => {
                     console.warn('Could not sync Firestore menuHidden:', error);
+                },
+            );
+
+            // مزامنة بيانات المطعم للفوتر
+            onSnapshot(
+                doc(db, 'storeSettings', 'main'),
+                (snap) => {
+                    const s = snap.exists() ? { ...DEFAULT_STORE_SETTINGS, ...snap.data() } : DEFAULT_STORE_SETTINGS;
+                    const nameEl = document.getElementById('footerStoreName');
+                    const copyEl = document.getElementById('footerStoreCopy');
+                    const addrEl = document.getElementById('footerAddress');
+                    const hrsEl = document.getElementById('footerHours');
+                    const phoneEl = document.getElementById('footerPhoneLink');
+                    const waEl = document.getElementById('footerWaLink');
+                    const emailEl = document.getElementById('footerEmailLink');
+                    if (nameEl) nameEl.innerText = s.storeName;
+                    if (copyEl) copyEl.innerText = s.storeName;
+                    if (addrEl) addrEl.innerText = s.address || DEFAULT_STORE_SETTINGS.address;
+                    if (hrsEl) hrsEl.innerText = s.workingHours || DEFAULT_STORE_SETTINGS.workingHours;
+                    if (phoneEl) {
+                        phoneEl.innerText = s.phonePrimary || '';
+                        phoneEl.href = buildTelHref(s.phonePrimary) || 'contact.html';
+                    }
+                    if (waEl) {
+                        const wa = buildWhatsappUrl(s.whatsappNumber || s.phonePrimary, `مرحباً ${s.storeName}، أريد الاستفسار عن طلب`);
+                        if (wa) {
+                            waEl.href = wa;
+                            waEl.style.display = 'inline';
+                        } else {
+                            waEl.style.display = 'none';
+                        }
+                    }
+                    if (emailEl) {
+                        emailEl.innerText = s.email || '';
+                        emailEl.href = s.email ? `mailto:${encodeURIComponent(s.email)}` : 'contact.html';
+                    }
+                },
+                (error) => {
+                    console.warn('Could not sync storeSettings:', error);
+                },
+            );
+
+            // مزامنة أكواد الخصم الفعالة
+            onSnapshot(
+                query(collection(db, 'promoCodes'), where('active', '==', true), limit(50)),
+                (snap) => {
+                    const docs = snap.docs
+                        .map((d) => ({ id: d.id, ...d.data() }))
+                        .filter((p) => p.active === true && p.code);
+                    livePromoCodes = docs.length > 0 ? docs : [...DEFAULT_PROMO_CODES];
+                    // إذا كان هناك كود مطبق وتم تعديله أو إيقافه نحدثه
+                    if (appliedPromoObj && appliedPromoObj.code) {
+                        const match = livePromoCodes.find((p) => String(p.code).toUpperCase() === String(appliedPromoObj.code).toUpperCase());
+                        if (match) {
+                            appliedPromoObj = match;
+                            discountRate = (Number(match.discountPercent) || 0) / 100;
+                        } else {
+                            appliedPromoObj = null;
+                            discountRate = 0;
+                        }
+                        updateCartCounter();
+                        refreshCartTotal();
+                    }
+                    // تحديث hint للكود الافتراضي
+                    const couponInput = document.getElementById('couponCode');
+                    if (couponInput && livePromoCodes[0]) {
+                        couponInput.placeholder = `كود الخصم (مثال: ${String(livePromoCodes[0].code).toUpperCase()})`;
+                    }
+                },
+                (error) => {
+                    console.warn('Could not sync promoCodes:', error);
                 },
             );
         }
@@ -2244,6 +2356,16 @@
                 stopTrackerListener();
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        const urlPromoParam = new URLSearchParams(window.location.search).get('promo');
+        if (urlPromoParam) {
+            const cleanedPromo = urlPromoParam.trim().toUpperCase().slice(0, 24);
+            const cInput = document.getElementById('couponCode');
+            if (cInput && cleanedPromo) {
+                cInput.value = cleanedPromo;
+                setTimeout(() => applyPromoCode(true), 600);
+            }
         }
 
         if (window.location.hash === '#menu') {
@@ -2808,7 +2930,9 @@
         function updateCartCounter() {
             const count = getCartTotalUnits();
             const rawSum = getCartRawSubtotal();
-            const discounted = discountRate > 0 ? rawSum - (rawSum * discountRate) : rawSum;
+            const minReq = appliedPromoObj ? (Number(appliedPromoObj.minOrder) || 0) : 0;
+            const promoEligible = discountRate > 0 && rawSum >= minReq;
+            const discounted = promoEligible ? rawSum - (rawSum * discountRate) : rawSum;
             const badge = document.getElementById('cartCountBadge');
             if (badge) badge.innerText = count;
             const floatCount = document.getElementById('floatingCartCount');
@@ -2886,23 +3010,75 @@
             refreshCartTotal();
         }
 
-        function applyPromoCode() {
-            const val = document.getElementById('couponCode').value.trim();
-            if (val.toUpperCase() === 'KAYAN2026') {
-                discountRate = 0.20;
-                alert('عظيم! تم تطبيق خصم 20% على إجمالي طلبك 🎉');
-                refreshCartTotal();
-            } else if (!val) {
-                discountRate = 0;
-                refreshCartTotal();
-            } else {
-                alert('كود الخصم غير صحيح! (جرب: KAYAN2026)');
+        function setPromoStatusMsg(text, kind) {
+            const box = document.getElementById('promoStatusMsg');
+            if (!box) return;
+            if (!text) {
+                box.style.display = 'none';
+                box.innerText = '';
+                return;
             }
+            box.style.display = 'block';
+            box.innerText = text;
+            if (kind === 'ok') {
+                box.style.background = '#ECFDF5';
+                box.style.color = '#065F46';
+                box.style.border = '1px solid #A7F3D0';
+            } else if (kind === 'warn') {
+                box.style.background = '#FEF3C7';
+                box.style.color = '#92400E';
+                box.style.border = '1px solid #FDE68A';
+            } else {
+                box.style.background = '#FEF2F2';
+                box.style.color = '#991B1B';
+                box.style.border = '1px solid #FCA5A5';
+            }
+        }
+
+        function applyPromoCode(silent = false) {
+            const input = document.getElementById('couponCode');
+            const val = (input?.value || '').trim().toUpperCase();
+            if (!val) {
+                appliedPromoObj = null;
+                discountRate = 0;
+                setPromoStatusMsg('', '');
+                updateCartCounter();
+                refreshCartTotal();
+                return;
+            }
+            const found = livePromoCodes.find((p) => String(p.code || '').toUpperCase() === val && p.active !== false);
+            if (!found) {
+                appliedPromoObj = null;
+                discountRate = 0;
+                const hintCode = livePromoCodes[0]?.code ? ` (جرب: ${String(livePromoCodes[0].code).toUpperCase()})` : '';
+                setPromoStatusMsg(`كود الخصم "${val}" غير صحيح أو منتهي الصلاحية${hintCode}.`, 'err');
+                if (!silent) alert(`كود الخصم غير صحيح أو غير مفعّل!${hintCode}`);
+                updateCartCounter();
+                refreshCartTotal();
+                return;
+            }
+            const pct = Math.max(1, Math.min(90, Number(found.discountPercent) || 0));
+            const minOrder = Math.max(0, Number(found.minOrder) || 0);
+            appliedPromoObj = found;
+            discountRate = pct / 100;
+            const rawSum = getCartRawSubtotal();
+            if (minOrder > 0 && rawSum < minOrder) {
+                setPromoStatusMsg(`تم حفظ كود ${val} (خصم ${pct}%) — يطبق تلقائياً عند وصول الطلب لـ ${minOrder} ج.م.`, 'warn');
+                if (!silent) alert(`تم حفظ كود ${val}! سيُفعّل الخصم ${pct}% بمجرد وصول المجموع الفرعي إلى ${minOrder} ج.م.`);
+            } else {
+                setPromoStatusMsg(`تم تفعيل كود ${val} — خصم ${pct}% بنجاح 🎉`, 'ok');
+                if (!silent) alert(`عظيم! تم تطبيق كود ${val} بخصم ${pct}% على إجمالي طلبك 🎉`);
+            }
+            updateCartCounter();
+            refreshCartTotal();
         }
 
         function computeCartAmount() {
             const rawSum = getCartRawSubtotal();
-            const discountVal = discountRate > 0 ? Math.round(rawSum * discountRate) : 0;
+            const minReq = appliedPromoObj ? (Number(appliedPromoObj.minOrder) || 0) : 0;
+            const promoPct = appliedPromoObj ? Math.round(discountRate * 100) : 0;
+            const promoEligible = discountRate > 0 && rawSum >= minReq;
+            const discountVal = promoEligible ? Math.round(rawSum * discountRate) : 0;
             const afterDiscount = Math.max(0, rawSum - discountVal);
 
             const orderType = document.getElementById('orderTypeSelect')?.value || 'توصيل دليفري';
@@ -2918,12 +3094,14 @@
             const parts = [];
             if (isTurbo) parts.push('+25 VIP');
             if (wantsExtrasBox) parts.push(extrasIsFree ? 'بوكس صوصات مجاني' : '+35 بوكس صوصات');
-            if (discountVal > 0) parts.push('خصم 20%');
+            if (discountVal > 0 && appliedPromoObj) parts.push(`خصم ${promoPct}% (${appliedPromoObj.code})`);
             const label = `${totalAmount} ج.م${parts.length ? ` (${parts.join(' · ')})` : ''}`.slice(0, 120);
 
             return {
                 rawSum,
                 discountVal,
+                promoPct,
+                promoCode: appliedPromoObj ? String(appliedPromoObj.code).toUpperCase() : '',
                 orderType,
                 isDelivery,
                 isTurbo,
@@ -2940,6 +3118,7 @@
             const info = computeCartAmount();
             const subEl = document.getElementById('summarySubtotal');
             const discRow = document.getElementById('summaryDiscountRow');
+            const discLbl = document.getElementById('summaryDiscountLabel');
             const discVal = document.getElementById('summaryDiscountVal');
             const delEl = document.getElementById('summaryDelivery');
             const extEl = document.getElementById('summaryExtras');
@@ -2947,6 +3126,7 @@
 
             if (subEl) subEl.innerText = `${Math.round(info.rawSum)} ج.م`;
             if (discRow) discRow.style.display = info.discountVal > 0 ? 'flex' : 'none';
+            if (discLbl) discLbl.innerText = info.promoCode ? `خصم الكود ${info.promoCode} (${info.promoPct}%)` : 'خصم الكود';
             if (discVal) discVal.innerText = `-${info.discountVal} ج.م`;
             if (delEl) {
                 delEl.innerText = !info.isDelivery
@@ -3109,6 +3289,10 @@
             alert(`ألف هنا وشفا يا ${name}! تم إرسال طلبك برقم #${orderNo}.\n${info.isTurbo ? '⚡ طلبك مصنف كأولوية قصوى بتوصيل صاروخي VIP!' : ''}\nسننقلك الآن لصفحة متابعة الطلب لايف.`);
             userCart = [];
             discountRate = 0;
+            appliedPromoObj = null;
+            setPromoStatusMsg('', '');
+            const cEl = document.getElementById('couponCode');
+            if (cEl) cEl.value = '';
             const extrasEl = document.getElementById('extrasBoxCheck');
             if (extrasEl) extrasEl.checked = false;
             const notesEl = document.getElementById('kitchenNotesInput');

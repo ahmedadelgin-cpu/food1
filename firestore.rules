@@ -237,5 +237,94 @@ service cloud.firestore {
 
       allow delete: if isValidId(itemId) && isAdmin();
     }
+
+    function isOptionalHttpUrl(val, maxLen) {
+      return val is string && (val == '' || (val.size() <= maxLen && val.matches('^https?://.+')));
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+          'storeName', 'address', 'phonePrimary', 'phoneSecondary', 'whatsappNumber',
+          'email', 'workingHours', 'mapUrl', 'mapEmbedUrl', 'facebookUrl',
+          'instagramUrl', 'tiktokUrl', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'storeName', 'address', 'phonePrimary', 'phoneSecondary', 'whatsappNumber',
+          'email', 'workingHours', 'mapUrl', 'mapEmbedUrl', 'facebookUrl',
+          'instagramUrl', 'tiktokUrl', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 100 &&
+        data.address is string && data.address.size() <= 240 &&
+        data.phonePrimary is string && data.phonePrimary.size() <= 30 &&
+        data.phoneSecondary is string && data.phoneSecondary.size() <= 30 &&
+        data.whatsappNumber is string && data.whatsappNumber.size() <= 30 &&
+        data.email is string && data.email.size() <= 120 &&
+        data.workingHours is string && data.workingHours.size() <= 160 &&
+        isOptionalHttpUrl(data.mapUrl, 500) &&
+        isOptionalHttpUrl(data.mapEmbedUrl, 700) &&
+        isOptionalHttpUrl(data.facebookUrl, 300) &&
+        isOptionalHttpUrl(data.instagramUrl, 300) &&
+        isOptionalHttpUrl(data.tiktokUrl, 300) &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPromoCode(data) {
+      return data.keys().hasAll([
+          'code', 'discountPercent', 'minOrder', 'label', 'active',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'code', 'discountPercent', 'minOrder', 'label', 'active',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.code is string && data.code.size() >= 2 && data.code.size() <= 24 && data.code.matches('^[A-Z0-9_\\-]+$') &&
+        data.discountPercent is number && data.discountPercent >= 1 && data.discountPercent <= 90 &&
+        data.minOrder is number && data.minOrder >= 0 && data.minOrder <= 100000 &&
+        data.label is string && data.label.size() <= 120 &&
+        data.active is bool &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ---- /storeSettings/{docId} (Public contact & location settings) ----
+    match /storeSettings/{docId} {
+      allow get: if docId == 'main';
+      allow list: if false;
+
+      allow create, update: if isAdmin() &&
+        docId == 'main' &&
+        isValidStoreSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin() && docId == 'main';
+    }
+
+    // ---- /promoCodes/{codeId} (Public active promo codes, admin managed) ----
+    match /promoCodes/{codeId} {
+      allow get: if isValidId(codeId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(codeId) &&
+        isValidPromoCode(incoming()) &&
+        incoming().code == codeId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(codeId) &&
+        isValidPromoCode(incoming()) &&
+        incoming().code == existing().code &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['discountPercent', 'minOrder', 'label', 'active', 'updatedAt']);
+
+      allow delete: if isValidId(codeId) && isAdmin();
+    }
   }
 }

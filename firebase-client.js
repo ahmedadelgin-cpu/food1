@@ -136,6 +136,60 @@ export function safeImageUrl(url, fallback = 'https://images.unsplash.com/photo-
   return fallback;
 }
 
+export function safeExternalUrl(url) {
+  const trimmed = String(url ?? '').trim();
+  if (/^https?:\/\/.+/i.test(trimmed) && trimmed.length <= 700) {
+    return trimmed;
+  }
+  return '';
+}
+
+export function normalizeDigits(raw) {
+  return String(raw ?? '').replace(/[^0-9]/g, '');
+}
+
+export function buildWhatsappUrl(rawPhone, message = 'مرحباً مطعم أبو كيان، أريد الاستفسار عن طلب') {
+  let digits = normalizeDigits(rawPhone);
+  if (!digits) return '';
+  if (digits.startsWith('01') && digits.length === 11) {
+    digits = `2${digits}`;
+  } else if (digits.startsWith('00')) {
+    digits = digits.slice(2);
+  }
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+export function buildTelHref(rawPhone) {
+  const cleaned = String(rawPhone ?? '').replace(/[^0-9+]/g, '');
+  return cleaned ? `tel:${cleaned}` : '';
+}
+
+export const DEFAULT_STORE_SETTINGS = Object.freeze({
+  storeName: 'مطعم أبو كيان',
+  address: 'مدينة نصر، القاهرة، جمهورية مصر العربية',
+  phonePrimary: '01000000000',
+  phoneSecondary: '',
+  whatsappNumber: '01000000000',
+  email: 'info@abukayan.com',
+  workingHours: 'يومياً من 12:00 ظهراً حتى 3:00 صباحاً',
+  mapUrl: 'https://www.google.com/maps/search/?api=1&query=Nasr+City+Cairo+Egypt',
+  mapEmbedUrl: '',
+  facebookUrl: '',
+  instagramUrl: '',
+  tiktokUrl: '',
+});
+
+export const DEFAULT_PROMO_CODES = Object.freeze([
+  {
+    code: 'KAYAN2026',
+    discountPercent: 20,
+    minOrder: 0,
+    label: 'خصم ترحيبي خاص على جميع أصناف المنيو',
+    active: true,
+    isDefault: true,
+  },
+]);
+
 export {
   collection,
   doc,

@@ -879,6 +879,160 @@
             gap: 12px;
         }
 
+        /* ===== شريط تفعيل وضع تعديل المنتجات ===== */
+        .edit-mode-bar {
+            background: #FFFFFF;
+            border: 1.5px solid var(--border);
+            border-radius: 18px;
+            padding: 15px 20px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            box-shadow: var(--shadow-sm);
+            transition: 0.2s;
+        }
+
+        .edit-mode-bar.active {
+            background: linear-gradient(135deg, #ECFDF5 0%, #FFF7ED 100%);
+            border-color: #6EE7B7;
+        }
+
+        .edit-mode-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .edit-mode-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: var(--primary-soft);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .edit-mode-bar.active .edit-mode-icon {
+            background: #D1FAE5;
+        }
+
+        .edit-mode-title {
+            font-size: 15px;
+            font-weight: 900;
+            color: var(--text-dark);
+        }
+
+        .edit-mode-desc {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .btn-toggle-edit {
+            border: none;
+            border-radius: 12px;
+            padding: 10px 18px;
+            font-size: 13.5px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.2s;
+            background: var(--primary);
+            color: #FFFFFF;
+            box-shadow: 0 6px 14px rgba(200, 50, 26, 0.2);
+        }
+
+        .btn-toggle-edit:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .edit-mode-bar.active .btn-toggle-edit {
+            background: #065F46;
+            box-shadow: 0 6px 14px rgba(6, 95, 70, 0.22);
+        }
+
+        .section-tab-btn.locked {
+            opacity: 0.65;
+        }
+
+        /* ===== إدارة أكواد الخصم وإعدادات التواصل ===== */
+        .admin-promos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 14px;
+        }
+
+        .admin-promo-card {
+            border: 1.5px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            background: #FFFDFB;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .admin-promo-card.inactive {
+            opacity: 0.68;
+            background: #F5F2EE;
+        }
+
+        .admin-promo-code {
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--primary-dark);
+            direction: ltr;
+            background: var(--primary-soft);
+            border: 1.5px dashed #F3C4B0;
+            padding: 6px 12px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+
+        .admin-settings-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        .admin-settings-grid .full {
+            grid-column: 1 / -1;
+        }
+
+        .admin-toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(16px);
+            background: #1C1410;
+            color: #FFFFFF;
+            padding: 11px 22px;
+            border-radius: 999px;
+            font-size: 13.5px;
+            font-weight: 800;
+            opacity: 0;
+            pointer-events: none;
+            transition: 0.25s;
+            z-index: 9999;
+        }
+
+        .admin-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @media (max-width: 720px) {
+            .admin-settings-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
         @media (max-width: 960px) {
             .stats-strip {
                 grid-template-columns: repeat(2, 1fr);
@@ -919,10 +1073,6 @@
             <button id="switchAccountBtn" class="btn-login btn-login-secondary" style="display:none;" onclick="logout()">🔄 تبديل حساب Google</button>
             <div id="loginStatusMsg"></div>
 
-            <div style="background: var(--primary-soft); padding: 12px; border-radius: 12px; margin-top: 20px; font-size: 12.5px; color: var(--primary-dark); font-weight: 700; border: 1px solid #F3C4B0;">
-                صفحة محمية بالكامل عبر Firebase Authentication &amp; Firestore Rules
-            </div>
-
             <div style="margin-top: 18px;">
                 <a href="index.html" style="color: var(--primary); text-decoration: none; font-size: 13.5px; font-weight: 800;">
                     ← العودة لصفحة المطعم الرئيسية
@@ -944,6 +1094,7 @@
                     <a href="index.html">الرئيسية</a>
                     <a href="index.html#menu" id="navMenuCountLink">قائمة الطعام (420 صنف)</a>
                     <a href="index.html#track">متابعة الطلب</a>
+                    <a href="contact.html">تواصل معنا والعروض</a>
                     <a href="orders.html" class="active">لوحة الطلبات والمنيو</a>
                 </nav>
 
@@ -996,13 +1147,33 @@
                 </div>
             </section>
 
-            <!-- تبويبات التبديل بين الطلبات وإدارة المنتجات -->
-            <div class="section-tabs">
+            <!-- شريط تفعيل وضع تعديل المنتجات (الدخول إلى صفحة المنتجات والتعديل فيها) -->
+            <div class="edit-mode-bar" id="productEditModeBar">
+                <div class="edit-mode-info">
+                    <div class="edit-mode-icon" id="productEditModeIcon">🔒</div>
+                    <div>
+                        <div class="edit-mode-title" id="productEditModeTitle">وضع تعديل المنتجات مغلق</div>
+                        <div class="edit-mode-desc" id="productEditModeDesc">فعّل هذا الخيار للدخول إلى صفحة المنتجات وإضافة أو تعديل أو حذف جميع الأصناف.</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-toggle-edit" id="productEditModeBtn" onclick="toggleProductEditMode()">
+                    ⚡ تفعيل تعديل المنتجات والدخول للصفحة
+                </button>
+            </div>
+
+            <!-- تبويبات التبديل بين الطلبات وإدارة المنتجات وأكواد الخصم وبيانات التواصل -->
+            <div class="section-tabs" style="flex-wrap:wrap;">
                 <button class="section-tab-btn active" id="tabBtnOrders" onclick="switchAdminTab('orders')">
                     📋 سجل الطلبات (<span id="tabOrdersBadge">0</span>)
                 </button>
-                <button class="section-tab-btn" id="tabBtnProducts" onclick="switchAdminTab('products')">
-                    🍽️ إدارة المنتجات والمنيو (<span id="tabProductsBadge">420</span>)
+                <button class="section-tab-btn locked" id="tabBtnProducts" onclick="switchAdminTab('products')">
+                    <span id="tabProductsLockIcon">🔒</span> إدارة المنتجات والمنيو (<span id="tabProductsBadge">420</span>)
+                </button>
+                <button class="section-tab-btn" id="tabBtnPromos" onclick="switchAdminTab('promos')">
+                    🎁 أكواد الخصم (<span id="tabPromosBadge">0</span>)
+                </button>
+                <button class="section-tab-btn" id="tabBtnSettings" onclick="switchAdminTab('settings')">
+                    📍 بيانات التواصل والموقع
                 </button>
             </div>
 
@@ -1077,6 +1248,84 @@
                 <div class="cat-pills-bar" id="productCatPills"></div>
 
                 <div class="products-grid" id="productsGrid"></div>
+            </section>
+
+            <!-- التبويب الثالث: إدارة أكواد الخصم -->
+            <section class="panel-card" id="promosTabPanel" style="display:none;">
+                <div class="toolbar-row">
+                    <div>
+                        <h2 style="font-size:19px; font-weight:900;">🎁 إدارة أكواد الخصم</h2>
+                        <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">الأكواد المفعلة تظهر فوراً في صفحة التواصل والعروض وتُطبّق تلقائياً داخل سلة المشتريات.</p>
+                    </div>
+                    <button type="button" class="btn-primary-solid" onclick="openAddPromoModal()">➕ إضافة كود خصم جديد</button>
+                </div>
+                <div id="adminPromosGrid" class="admin-promos-grid"></div>
+            </section>
+
+            <!-- التبويب الرابع: بيانات التواصل والموقع -->
+            <section class="panel-card" id="settingsTabPanel" style="display:none;">
+                <div class="toolbar-row">
+                    <div>
+                        <h2 style="font-size:19px; font-weight:900;">📍 العنوان وأرقام الهاتف وجميع طرق التواصل</h2>
+                        <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">أي تعديل تحفظه هنا ينعكس فوراً في صفحة «تواصل معنا والعروض» وفوتر الصفحة الرئيسية.</p>
+                    </div>
+                    <a href="contact.html" target="_blank" rel="noopener" class="btn-outline" style="text-decoration:none;">معاينة صفحة التواصل ↗</a>
+                </div>
+
+                <div class="admin-settings-grid">
+                    <div class="form-field">
+                        <label>اسم المطعم</label>
+                        <input type="text" id="setStoreName" maxlength="100" placeholder="مطعم أبو كيان">
+                    </div>
+                    <div class="form-field">
+                        <label>مواعيد العمل اليومية</label>
+                        <input type="text" id="setWorkingHours" maxlength="160" placeholder="يومياً من 12:00 ظهراً حتى 3:00 صباحاً">
+                    </div>
+                    <div class="form-field full">
+                        <label>العنوان بالتفصيل</label>
+                        <input type="text" id="setAddress" maxlength="240" placeholder="الشارع، الحي، المدينة، المحافظة">
+                    </div>
+                    <div class="form-field">
+                        <label>رقم الهاتف الرئيسي</label>
+                        <input type="tel" id="setPhonePrimary" maxlength="30" dir="ltr" placeholder="01000000000">
+                    </div>
+                    <div class="form-field">
+                        <label>رقم هاتف إضافي (اختياري)</label>
+                        <input type="tel" id="setPhoneSecondary" maxlength="30" dir="ltr" placeholder="01100000000">
+                    </div>
+                    <div class="form-field">
+                        <label>رقم الواتساب</label>
+                        <input type="tel" id="setWhatsappNumber" maxlength="30" dir="ltr" placeholder="01000000000">
+                    </div>
+                    <div class="form-field">
+                        <label>البريد الإلكتروني</label>
+                        <input type="email" id="setEmail" maxlength="120" dir="ltr" placeholder="info@abukayan.com">
+                    </div>
+                    <div class="form-field full">
+                        <label>رابط الموقع على خرائط Google (اختياري)</label>
+                        <input type="url" id="setMapUrl" maxlength="500" dir="ltr" placeholder="https://maps.google.com/...">
+                    </div>
+                    <div class="form-field full">
+                        <label>رابط تضمين الخريطة Embed (اختياري — يُنشأ تلقائياً من العنوان إن تُرك فارغاً)</label>
+                        <input type="url" id="setMapEmbedUrl" maxlength="700" dir="ltr" placeholder="https://www.google.com/maps/embed?pb=...">
+                    </div>
+                    <div class="form-field">
+                        <label>رابط فيسبوك (اختياري)</label>
+                        <input type="url" id="setFacebookUrl" maxlength="300" dir="ltr" placeholder="https://facebook.com/...">
+                    </div>
+                    <div class="form-field">
+                        <label>رابط إنستجرام (اختياري)</label>
+                        <input type="url" id="setInstagramUrl" maxlength="300" dir="ltr" placeholder="https://instagram.com/...">
+                    </div>
+                    <div class="form-field full">
+                        <label>رابط تيك توك (اختياري)</label>
+                        <input type="url" id="setTiktokUrl" maxlength="300" dir="ltr" placeholder="https://tiktok.com/@...">
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+                    <button type="button" class="btn-primary-solid" onclick="saveStoreSettingsForm()">💾 حفظ بيانات التواصل والموقع</button>
+                </div>
             </section>
         </main>
     </div>
@@ -1173,6 +1422,44 @@
         </div>
     </div>
 
+    <!-- نافذة إضافة / تعديل كود خصم -->
+    <div class="modal-backdrop" id="promoModal" onclick="if(event.target===this) closeModal('promoModal')">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="promoModalTitle">إضافة كود خصم جديد</h3>
+                <button class="modal-close" onclick="closeModal('promoModal')">✕</button>
+            </div>
+            <div class="form-field">
+                <label>كود الخصم (حروف إنجليزية وأرقام فقط، بدون مسافات)</label>
+                <input type="text" id="promoCodeInput" maxlength="24" dir="ltr" style="text-transform:uppercase;" placeholder="مثال: KAYAN2026">
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                <div class="form-field">
+                    <label>نسبة الخصم (%)</label>
+                    <input type="number" id="promoPercentInput" min="1" max="90" step="1" placeholder="20">
+                </div>
+                <div class="form-field">
+                    <label>الحد الأدنى للطلب (ج.م)</label>
+                    <input type="number" id="promoMinOrderInput" min="0" max="100000" step="1" placeholder="0">
+                </div>
+            </div>
+            <div class="form-field">
+                <label>وصف العرض للعملاء</label>
+                <input type="text" id="promoLabelInput" maxlength="120" placeholder="خصم خاص على جميع أصناف المنيو">
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; font-size:14px; font-weight:700; margin-bottom:14px; cursor:pointer;">
+                <input type="checkbox" id="promoActiveInput" checked style="width:18px; height:18px; accent-color:var(--primary);">
+                <span>الكود مفعّل ومتاح للاستخدام فوراً</span>
+            </label>
+            <div style="display:flex; gap:10px; justify-content:flex-end;">
+                <button class="btn-outline" onclick="closeModal('promoModal')">إلغاء</button>
+                <button class="btn-primary-solid" id="promoSaveBtn" onclick="savePromoForm()">حفظ كود الخصم</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="adminToast" class="admin-toast"></div>
+
     <script type="module">
         import {
             auth,
@@ -1204,6 +1491,9 @@
             ORDER_STATUS_DELIVERY,
             ORDER_STATUS_DONE,
             ORDER_STATUS_CANCELLED,
+            DEFAULT_STORE_SETTINGS,
+            DEFAULT_PROMO_CODES,
+            safeExternalUrl,
         } from '/firebase-client.js';
         import {
             BASE_MENU_ITEMS,
@@ -1221,12 +1511,17 @@
         let currentProductCategory = 'الكل';
         let editingProductId = null;
         let editingOrderId = null;
+        let editingPromoCode = null;
+        let promoCodesCache = [];
+        let productEditModeEnabled = sessionStorage.getItem('abuKayanProductEditMode') === '1';
         let hasInitialSnapshot = false;
         let previousOrdersCount = 0;
 
         let unsubscribeOrders = null;
         let unsubscribeMenuItems = null;
         let unsubscribeMenuHidden = null;
+        let unsubscribePromos = null;
+        let unsubscribeSettings = null;
 
         const baseIdSet = new Set(BASE_MENU_ITEMS.map((i) => String(i.id)));
 
@@ -1245,6 +1540,59 @@
             if (unsubscribeOrders) { unsubscribeOrders(); unsubscribeOrders = null; }
             if (unsubscribeMenuItems) { unsubscribeMenuItems(); unsubscribeMenuItems = null; }
             if (unsubscribeMenuHidden) { unsubscribeMenuHidden(); unsubscribeMenuHidden = null; }
+            if (unsubscribePromos) { unsubscribePromos(); unsubscribePromos = null; }
+            if (unsubscribeSettings) { unsubscribeSettings(); unsubscribeSettings = null; }
+        }
+
+        let adminToastTimer = null;
+        function showAdminToast(msg) {
+            const el = document.getElementById('adminToast');
+            if (!el) return;
+            el.innerText = msg;
+            el.classList.add('show');
+            if (adminToastTimer) clearTimeout(adminToastTimer);
+            adminToastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+        }
+
+        function updateProductEditModeUI() {
+            const bar = document.getElementById('productEditModeBar');
+            const icon = document.getElementById('productEditModeIcon');
+            const title = document.getElementById('productEditModeTitle');
+            const desc = document.getElementById('productEditModeDesc');
+            const btn = document.getElementById('productEditModeBtn');
+            const tabBtn = document.getElementById('tabBtnProducts');
+            const lockIcon = document.getElementById('tabProductsLockIcon');
+
+            if (productEditModeEnabled) {
+                bar?.classList.add('active');
+                if (icon) icon.innerText = '✅';
+                if (title) title.innerText = 'وضع تعديل المنتجات مفعّل الآن';
+                if (desc) desc.innerText = 'يمكنك الدخول لصفحة المنتجات وإضافة منتجات جديدة أو تعديل أو حذف أي منتج.';
+                if (btn) btn.innerText = '🔒 قفل وضع التعديل والعودة للطلبات';
+                tabBtn?.classList.remove('locked');
+                if (lockIcon) lockIcon.innerText = '🍽️';
+            } else {
+                bar?.classList.remove('active');
+                if (icon) icon.innerText = '🔒';
+                if (title) title.innerText = 'وضع تعديل المنتجات مغلق';
+                if (desc) desc.innerText = 'فعّل هذا الخيار للدخول إلى صفحة المنتجات وإضافة أو تعديل أو حذف جميع الأصناف.';
+                if (btn) btn.innerText = '⚡ تفعيل تعديل المنتجات والدخول للصفحة';
+                tabBtn?.classList.add('locked');
+                if (lockIcon) lockIcon.innerText = '🔒';
+            }
+        }
+
+        function toggleProductEditMode() {
+            productEditModeEnabled = !productEditModeEnabled;
+            sessionStorage.setItem('abuKayanProductEditMode', productEditModeEnabled ? '1' : '0');
+            updateProductEditModeUI();
+            if (productEditModeEnabled) {
+                switchAdminTab('products');
+                showAdminToast('تم تفعيل وضع تعديل المنتجات — تم فتح صفحة المنتجات ✅');
+            } else {
+                switchAdminTab('orders');
+                showAdminToast('تم قفل وضع تعديل المنتجات والعودة لسجل الطلبات 🔒');
+            }
         }
 
         onAuthStateChanged(auth, async (user) => {
@@ -1276,6 +1624,7 @@
             document.getElementById('switchAccountBtn').style.display = 'none';
             document.getElementById('loginScreen').style.display = 'none';
             document.getElementById('dashboardScreen').style.display = 'block';
+            updateProductEditModeUI();
             startAllListeners();
         });
 
@@ -1334,6 +1683,33 @@
                     console.warn('Could not sync menuHidden:', error);
                 },
             );
+
+            // 4. Live Promo Codes (all active + inactive for admin)
+            unsubscribePromos = onSnapshot(
+                query(collection(db, 'promoCodes'), limit(100)),
+                (snap) => {
+                    promoCodesCache = snap.docs
+                        .map((d) => ({ id: d.id, ...d.data() }))
+                        .sort((a, b) => String(a.code || '').localeCompare(String(b.code || '')));
+                    renderAdminPromos();
+                },
+                (error) => {
+                    console.warn('Could not sync promoCodes:', error);
+                },
+            );
+
+            // 5. Live Store Contact Settings
+            unsubscribeSettings = onSnapshot(
+                doc(db, 'storeSettings', 'main'),
+                (snap) => {
+                    const data = snap.exists() ? { ...DEFAULT_STORE_SETTINGS, ...snap.data() } : DEFAULT_STORE_SETTINGS;
+                    fillStoreSettingsForm(data);
+                },
+                (error) => {
+                    console.warn('Could not sync storeSettings:', error);
+                    fillStoreSettingsForm(DEFAULT_STORE_SETTINGS);
+                },
+            );
         }
 
         function rebuildAdminCatalog() {
@@ -1383,17 +1759,41 @@
         function refreshAllViews() {
             renderOrdersStatsAndTable();
             rebuildAdminCatalog();
+            renderAdminPromos();
         }
 
         function switchAdminTab(tab) {
-            const isOrders = tab === 'orders';
-            document.getElementById('ordersTabPanel').style.display = isOrders ? 'block' : 'none';
-            document.getElementById('productsTabPanel').style.display = isOrders ? 'none' : 'block';
-            document.getElementById('tabBtnOrders').classList.toggle('active', isOrders);
-            document.getElementById('tabBtnProducts').classList.toggle('active', !isOrders);
-            if (!isOrders) {
+            if (tab === 'products' && !productEditModeEnabled) {
+                productEditModeEnabled = true;
+                sessionStorage.setItem('abuKayanProductEditMode', '1');
+                updateProductEditModeUI();
+                showAdminToast('تم تفعيل وضع تعديل المنتجات وفتح صفحة المنتجات ✅');
+            }
+            const panels = {
+                orders: 'ordersTabPanel',
+                products: 'productsTabPanel',
+                promos: 'promosTabPanel',
+                settings: 'settingsTabPanel',
+            };
+            const buttons = {
+                orders: 'tabBtnOrders',
+                products: 'tabBtnProducts',
+                promos: 'tabBtnPromos',
+                settings: 'tabBtnSettings',
+            };
+            Object.entries(panels).forEach(([key, id]) => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = key === tab ? 'block' : 'none';
+            });
+            Object.entries(buttons).forEach(([key, id]) => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('active', key === tab);
+            });
+            if (tab === 'products') {
                 renderProductCategoryPills();
                 renderProductsGrid();
+            } else if (tab === 'promos') {
+                renderAdminPromos();
             }
         }
 
@@ -1784,7 +2184,16 @@
             }
         }
 
+        function ensureProductEditMode() {
+            if (!productEditModeEnabled) {
+                showAdminToast('يرجى تفعيل وضع تعديل المنتجات أولاً 🔒');
+                return false;
+            }
+            return true;
+        }
+
         function openAddProductModal() {
+            if (!ensureProductEditMode()) return;
             editingProductId = null;
             document.getElementById('productModalTitle').innerText = 'إضافة منتج جديد للمنيو';
             document.getElementById('prodSaveBtn').innerText = 'إضافة وحفظ المنتج';
@@ -1798,6 +2207,7 @@
         }
 
         function openEditProductModal(itemId) {
+            if (!ensureProductEditMode()) return;
             const target = mergedCatalog.find((i) => String(i.id) === String(itemId));
             if (!target) return;
             editingProductId = String(target.id);
@@ -1813,6 +2223,7 @@
         }
 
         async function saveProductForm() {
+            if (!ensureProductEditMode()) return;
             if (!currentUser || !isAuthorizedAdmin) {
                 alert('غير مصرح بتعديل المنتجات بدون حساب مدير المطعم.');
                 return;
@@ -1887,6 +2298,7 @@
         }
 
         async function deleteProductItem(itemId) {
+            if (!ensureProductEditMode()) return;
             if (!currentUser || !isAuthorizedAdmin) {
                 alert('غير مصرح بحذف المنتجات بدون حساب مدير المطعم.');
                 return;
@@ -1918,6 +2330,7 @@
         }
 
         async function restoreHiddenItems() {
+            if (!ensureProductEditMode()) return;
             if (hiddenMenuIds.size === 0) return;
             if (!confirm(`هل تريد استعادة جميع الأصناف الأساسية المحذوفة (${hiddenMenuIds.size} صنف)؟`)) return;
             try {
@@ -1929,6 +2342,238 @@
             } catch (error) {
                 alert('حدث خطأ أثناء استعادة الأصناف.');
                 handleFirestoreError(error, OperationType.DELETE, 'menuHidden');
+            }
+        }
+
+        /* ===== إدارة أكواد الخصم ===== */
+        function renderAdminPromos() {
+            const badge = document.getElementById('tabPromosBadge');
+            const grid = document.getElementById('adminPromosGrid');
+            if (badge) badge.innerText = String(promoCodesCache.length || DEFAULT_PROMO_CODES.length);
+            if (!grid) return;
+
+            if (promoCodesCache.length === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state" style="grid-column:1/-1; padding:32px;">
+                        <p style="font-size:15px; font-weight:800; color:var(--text-dark); margin-bottom:6px;">لا توجد أكواد خصم مضافة في قاعدة البيانات بعد</p>
+                        <p style="font-size:13px;">يعمل حالياً الكود الافتراضي <strong>${escapeHtml(DEFAULT_PROMO_CODES[0].code)}</strong> بخصم ${DEFAULT_PROMO_CODES[0].discountPercent}%. اضغط «إضافة كود خصم جديد» لإنشاء أكوادك الخاصة.</p>
+                    </div>`;
+                return;
+            }
+
+            grid.innerHTML = promoCodesCache.map((p) => {
+                const code = escapeHtml(String(p.code || '').toUpperCase());
+                const pct = Number(p.discountPercent) || 0;
+                const minOrder = Number(p.minOrder) || 0;
+                const label = escapeHtml(p.label || 'خصم على جميع أصناف المنيو');
+                const active = p.active === true;
+                return `
+                    <div class="admin-promo-card ${active ? '' : 'inactive'}">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                            <span class="admin-promo-code">${code}</span>
+                            <span style="font-size:12.5px; font-weight:800; padding:4px 10px; border-radius:999px; background:${active ? '#ECFDF5' : '#FEE2E2'}; color:${active ? '#065F46' : '#991B1B'};">
+                                ${active ? 'مفعّل ✅' : 'متوقف ⏸'}
+                            </span>
+                        </div>
+                        <div style="font-size:16px; font-weight:900; color:var(--primary);">خصم ${pct}%</div>
+                        <div style="font-size:12.5px; color:var(--text-muted); font-weight:700;">${minOrder > 0 ? `الحد الأدنى للطلب: ${minOrder} ج.م` : 'بدون حد أدنى للطلب'}</div>
+                        <div style="font-size:13.5px; color:var(--text-dark);">${label}</div>
+                        <div style="display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;">
+                            <button type="button" class="act-btn act-details" data-code="${code}" onclick="togglePromoActive(this.dataset.code)">${active ? 'إيقاف' : 'تفعيل'}</button>
+                            <button type="button" class="act-btn act-edit" data-code="${code}" onclick="openEditPromoModal(this.dataset.code)">✏️ تعديل</button>
+                            <button type="button" class="act-btn act-delete" data-code="${code}" onclick="deletePromoCode(this.dataset.code)">🗑️ حذف</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openAddPromoModal() {
+            editingPromoCode = null;
+            document.getElementById('promoModalTitle').innerText = 'إضافة كود خصم جديد';
+            document.getElementById('promoSaveBtn').innerText = 'حفظ الكود';
+            const codeEl = document.getElementById('promoCodeInput');
+            codeEl.value = '';
+            codeEl.disabled = false;
+            document.getElementById('promoPercentInput').value = '15';
+            document.getElementById('promoMinOrderInput').value = '0';
+            document.getElementById('promoLabelInput').value = '';
+            document.getElementById('promoActiveInput').checked = true;
+            openModal('promoModal');
+        }
+
+        function openEditPromoModal(code) {
+            const target = promoCodesCache.find((p) => String(p.code).toUpperCase() === String(code).toUpperCase());
+            if (!target) return;
+            editingPromoCode = String(target.code).toUpperCase();
+            document.getElementById('promoModalTitle').innerText = `تعديل كود: ${editingPromoCode}`;
+            document.getElementById('promoSaveBtn').innerText = 'حفظ التعديلات';
+            const codeEl = document.getElementById('promoCodeInput');
+            codeEl.value = editingPromoCode;
+            codeEl.disabled = true;
+            document.getElementById('promoPercentInput').value = String(Number(target.discountPercent) || 10);
+            document.getElementById('promoMinOrderInput').value = String(Number(target.minOrder) || 0);
+            document.getElementById('promoLabelInput').value = target.label || '';
+            document.getElementById('promoActiveInput').checked = target.active === true;
+            openModal('promoModal');
+        }
+
+        async function savePromoForm() {
+            if (!currentUser || !isAuthorizedAdmin) {
+                alert('غير مصرح بإدارة أكواد الخصم بدون حساب مدير المطعم.');
+                return;
+            }
+            const code = (document.getElementById('promoCodeInput').value || '').trim().toUpperCase();
+            const discountPercent = Math.round(Number(document.getElementById('promoPercentInput').value));
+            const minOrder = Math.max(0, Math.round(Number(document.getElementById('promoMinOrderInput').value) || 0));
+            const label = (document.getElementById('promoLabelInput').value || '').trim().slice(0, 120);
+            const active = !!document.getElementById('promoActiveInput').checked;
+
+            if (!/^[A-Z0-9_-]{2,24}$/.test(code)) {
+                alert('كود الخصم يجب أن يتكون من 2 إلى 24 حرفاً إنجليزياً أو أرقاماً بدون مسافات.');
+                return;
+            }
+            if (isNaN(discountPercent) || discountPercent < 1 || discountPercent > 90) {
+                alert('نسبة الخصم يجب أن تكون بين 1% و 90%.');
+                return;
+            }
+            if (minOrder < 0 || minOrder > 100000) {
+                alert('الحد الأدنى للطلب غير صالح.');
+                return;
+            }
+
+            try {
+                if (!editingPromoCode) {
+                    await setDoc(doc(db, 'promoCodes', code), {
+                        code,
+                        discountPercent,
+                        minOrder,
+                        label,
+                        active,
+                        createdBy: currentUser.uid,
+                        createdAt: serverTimestamp(),
+                        updatedAt: serverTimestamp(),
+                    });
+                    showAdminToast(`تم إضافة كود الخصم ${code} بنجاح 🎉`);
+                } else {
+                    await updateDoc(doc(db, 'promoCodes', editingPromoCode), {
+                        discountPercent,
+                        minOrder,
+                        label,
+                        active,
+                        updatedAt: serverTimestamp(),
+                    });
+                    showAdminToast(`تم تحديث كود الخصم ${editingPromoCode} بنجاح ✅`);
+                }
+                closeModal('promoModal');
+                editingPromoCode = null;
+            } catch (error) {
+                alert('حدث خطأ أثناء حفظ كود الخصم.');
+                handleFirestoreError(error, editingPromoCode ? OperationType.UPDATE : OperationType.CREATE, `promoCodes/${code}`);
+            }
+        }
+
+        async function togglePromoActive(code) {
+            if (!currentUser || !isAuthorizedAdmin) return;
+            const target = promoCodesCache.find((p) => String(p.code).toUpperCase() === String(code).toUpperCase());
+            if (!target) return;
+            try {
+                await updateDoc(doc(db, 'promoCodes', target.id), {
+                    active: !(target.active === true),
+                    updatedAt: serverTimestamp(),
+                });
+                showAdminToast(target.active ? `تم إيقاف الكود ${code}` : `تم تفعيل الكود ${code} ✅`);
+            } catch (error) {
+                alert('تعذر تغيير حالة كود الخصم.');
+                handleFirestoreError(error, OperationType.UPDATE, `promoCodes/${target.id}`);
+            }
+        }
+
+        async function deletePromoCode(code) {
+            if (!currentUser || !isAuthorizedAdmin) return;
+            if (!confirm(`هل تريد حذف كود الخصم "${code}" نهائياً؟`)) return;
+            try {
+                await deleteDoc(doc(db, 'promoCodes', code));
+                showAdminToast(`تم حذف كود الخصم ${code}`);
+            } catch (error) {
+                alert('تعذر حذف كود الخصم.');
+                handleFirestoreError(error, OperationType.DELETE, `promoCodes/${code}`);
+            }
+        }
+
+        /* ===== إعدادات التواصل والموقع ===== */
+        function fillStoreSettingsForm(data) {
+            const setVal = (id, val) => {
+                const el = document.getElementById(id);
+                if (el && document.activeElement !== el) {
+                    el.value = String(val ?? '');
+                }
+            };
+            setVal('setStoreName', data.storeName || DEFAULT_STORE_SETTINGS.storeName);
+            setVal('setWorkingHours', data.workingHours || '');
+            setVal('setAddress', data.address || '');
+            setVal('setPhonePrimary', data.phonePrimary || '');
+            setVal('setPhoneSecondary', data.phoneSecondary || '');
+            setVal('setWhatsappNumber', data.whatsappNumber || '');
+            setVal('setEmail', data.email || '');
+            setVal('setMapUrl', data.mapUrl || '');
+            setVal('setMapEmbedUrl', data.mapEmbedUrl || '');
+            setVal('setFacebookUrl', data.facebookUrl || '');
+            setVal('setInstagramUrl', data.instagramUrl || '');
+            setVal('setTiktokUrl', data.tiktokUrl || '');
+        }
+
+        async function saveStoreSettingsForm() {
+            if (!currentUser || !isAuthorizedAdmin) {
+                alert('غير مصرح بتعديل بيانات التواصل بدون حساب مدير المطعم.');
+                return;
+            }
+            const g = (id, max) => (document.getElementById(id)?.value || '').trim().slice(0, max);
+            const storeName = g('setStoreName', 100);
+            if (!storeName) {
+                alert('يرجى إدخال اسم المطعم.');
+                return;
+            }
+            const mapUrlRaw = g('setMapUrl', 500);
+            const mapEmbedRaw = g('setMapEmbedUrl', 700);
+            const fbRaw = g('setFacebookUrl', 300);
+            const igRaw = g('setInstagramUrl', 300);
+            const ttRaw = g('setTiktokUrl', 300);
+
+            const checkOptUrl = (val, label) => {
+                if (val && !safeExternalUrl(val)) {
+                    alert(`${label} يجب أن يبدأ بـ https:// أو http://`);
+                    return false;
+                }
+                return true;
+            };
+            if (!checkOptUrl(mapUrlRaw, 'رابط الخريطة')) return;
+            if (!checkOptUrl(mapEmbedRaw, 'رابط تضمين الخريطة')) return;
+            if (!checkOptUrl(fbRaw, 'رابط فيسبوك')) return;
+            if (!checkOptUrl(igRaw, 'رابط إنستجرام')) return;
+            if (!checkOptUrl(ttRaw, 'رابط تيك توك')) return;
+
+            try {
+                await setDoc(doc(db, 'storeSettings', 'main'), {
+                    storeName,
+                    address: g('setAddress', 240),
+                    phonePrimary: g('setPhonePrimary', 30),
+                    phoneSecondary: g('setPhoneSecondary', 30),
+                    whatsappNumber: g('setWhatsappNumber', 30),
+                    email: g('setEmail', 120),
+                    workingHours: g('setWorkingHours', 160),
+                    mapUrl: mapUrlRaw,
+                    mapEmbedUrl: mapEmbedRaw,
+                    facebookUrl: fbRaw,
+                    instagramUrl: igRaw,
+                    tiktokUrl: ttRaw,
+                    updatedBy: currentUser.uid,
+                    updatedAt: serverTimestamp(),
+                });
+                showAdminToast('تم حفظ بيانات التواصل والموقع ونشرها فوراً ✅');
+            } catch (error) {
+                alert('حدث خطأ أثناء حفظ بيانات التواصل.');
+                handleFirestoreError(error, OperationType.WRITE, 'storeSettings/main');
             }
         }
 
@@ -1977,6 +2622,13 @@
             saveProductForm,
             deleteProductItem,
             restoreHiddenItems,
+            toggleProductEditMode,
+            openAddPromoModal,
+            openEditPromoModal,
+            savePromoForm,
+            togglePromoActive,
+            deletePromoCode,
+            saveStoreSettingsForm,
             handleAdminImgError,
             openModal,
             closeModal,

@@ -127,6 +127,7 @@
             "جاري التحضير في المطبخ 👨‍🍳",
             "خرج مع الدليفري 🛵",
             "تم التسليم بنجاح ✅",
+            "ملغي ❌",
             "ملغي بخصم 10% ❌"
           ],
           "description": "Current order lifecycle status."
@@ -137,7 +138,7 @@
         },
         "cancellationFee": {
           "type": "number",
-          "description": "Cancellation fee (10% when cancelled)."
+          "description": "Cancellation fee (0 when cancelled)."
         },
         "refundAmount": {
           "type": "number",
@@ -278,6 +279,48 @@
         }
       },
       "required": ["itemId", "hidden", "updatedBy", "updatedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Public restaurant contact, location, working hours, and social links managed by admins.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "address": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "phonePrimary": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "phoneSecondary": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "whatsappNumber": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "email": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "workingHours": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "mapUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "mapEmbedUrl": { "type": "string", "minLength": 0, "maxLength": 700 },
+        "facebookUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "instagramUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "tiktokUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeName", "address", "phonePrimary", "phoneSecondary", "whatsappNumber",
+        "email", "workingHours", "mapUrl", "mapEmbedUrl", "facebookUrl",
+        "instagramUrl", "tiktokUrl", "updatedBy", "updatedAt"
+      ]
+    },
+    "PromoCode": {
+      "title": "PromoCode",
+      "description": "Discount promo codes managed by admins and redeemable at checkout.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[A-Z0-9_\\-]+$" },
+        "discountPercent": { "type": "number", "description": "Discount percentage (1 to 90)." },
+        "minOrder": { "type": "number", "description": "Minimum subtotal required in EGP (0 to 100000)." },
+        "label": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "discountPercent", "minOrder", "label", "active", "createdBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -296,6 +339,14 @@
     "/menuHidden/{itemId}": {
       "schema": { "$ref": "#/entities/MenuHidden" },
       "description": "Hidden markers for built-in bundled menu items writable only by admins."
+    },
+    "/storeSettings/{docId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Publicly readable restaurant contact/location details (singleton doc 'main') writable only by admins."
+    },
+    "/promoCodes/{codeId}": {
+      "schema": { "$ref": "#/entities/PromoCode" },
+      "description": "Active discount promo codes readable by customers and managed only by admins."
     }
   }
 }
