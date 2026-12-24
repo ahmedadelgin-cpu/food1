@@ -860,12 +860,544 @@
             color: white;
             border: none;
             width: 100%;
-            padding: 15px;
-            border-radius: 14px;
-            font-size: 16px;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 15.5px;
             font-weight: 800;
             cursor: pointer;
-            margin-top: 18px;
+            margin-top: 12px;
+            transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+            box-shadow: 0 6px 18px rgba(158, 36, 17, 0.24);
+        }
+        .checkout-btn:hover { transform: translateY(-1px); opacity: 0.96; }
+
+        /* ====== Slide-Out Cart Drawer (Warm Restaurant Theme) ====== */
+        .cart-drawer-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(28, 20, 16, 0.56);
+            backdrop-filter: blur(4px);
+            z-index: 1050;
+            justify-content: flex-end;
+        }
+        .cart-drawer-overlay.open {
+            display: flex;
+        }
+        .cart-drawer-panel {
+            width: min(100vw, 455px);
+            height: 100%;
+            background: #FFFFFF;
+            box-shadow: 10px 0 40px rgba(28, 20, 16, 0.28);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: cartSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes cartSlideIn {
+            from { transform: translateX(-100%); opacity: 0.8; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .cart-drawer-header {
+            background: linear-gradient(135deg, #2A1610 0%, #1C1410 100%);
+            color: #FFFFFF;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid var(--primary);
+            flex-shrink: 0;
+        }
+        .cart-drawer-title {
+            font-size: 17px;
+            font-weight: 900;
+            line-height: 1.3;
+        }
+        .cart-drawer-subtitle {
+            font-size: 12px;
+            color: rgba(255, 241, 232, 0.78);
+            margin-top: 2px;
+            font-weight: 600;
+        }
+        .cart-drawer-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.08);
+            color: #FFFFFF;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+        .cart-drawer-close:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+        .cart-drawer-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 18px 24px;
+            background: #FFFFFF;
+        }
+        .cart-drawer-body::-webkit-scrollbar { width: 6px; }
+        .cart-drawer-body::-webkit-scrollbar-thumb { background: #E0D3C8; border-radius: 6px; }
+
+        .cart-empty-box {
+            border: 1.5px dashed #DECFC2;
+            background: #FCFAF7;
+            border-radius: 14px;
+            padding: 24px 16px;
+            text-align: center;
+            color: #6B5B53;
+            margin-bottom: 16px;
+        }
+        .cart-empty-box strong {
+            display: block;
+            color: #1C1410;
+            font-size: 14.5px;
+            margin-bottom: 4px;
+        }
+        .cart-empty-box span {
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .cart-item-row {
+            display: flex;
+            gap: 11px;
+            align-items: center;
+            padding: 10px;
+            border: 1px solid #EDE2D8;
+            background: #FFFDFB;
+            border-radius: 12px;
+            margin-bottom: 9px;
+        }
+        .cart-item-thumb {
+            width: 56px;
+            height: 56px;
+            border-radius: 10px;
+            object-fit: cover;
+            flex-shrink: 0;
+            background: var(--primary-soft);
+            border: 1px solid #E8DDD3;
+        }
+        .cart-item-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .cart-item-name {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #1C1410;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .cart-item-meta {
+            font-size: 11.5px;
+            color: #6B5B53;
+            margin: 2px 0;
+        }
+        .cart-item-price {
+            font-size: 13px;
+            font-weight: 900;
+            color: var(--primary);
+        }
+        .cart-qty-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .cart-qty-btn {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            border: 1px solid #E0D3C8;
+            background: #FFFFFF;
+            color: #1C1410;
+            font-weight: 900;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .cart-qty-btn:hover { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+        .cart-qty-num { min-width: 18px; text-align: center; font-weight: 800; font-size: 13px; }
+        .cart-del-btn {
+            border: none;
+            background: #FEF2F2;
+            color: #DC2626;
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 800;
+            margin-right: 2px;
+        }
+
+        .cart-section-heading {
+            font-size: 13.5px;
+            font-weight: 900;
+            color: #1C1410;
+            margin: 14px 0 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .drawer-field {
+            margin-bottom: 12px;
+        }
+        .drawer-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12.2px;
+            font-weight: 800;
+            color: #2E211B;
+            margin-bottom: 5px;
+        }
+        .drawer-label .req { color: #C8321A; margin-right: 2px; }
+        .drawer-label .counter-hint { font-size: 11px; color: #8A786E; font-weight: 700; direction: ltr; }
+        .drawer-input, .drawer-select, .drawer-textarea {
+            width: 100%;
+            padding: 9px 11px;
+            border: 1px solid #E2D5C9;
+            border-radius: 9px;
+            font-size: 13px;
+            color: #1C1410;
+            background: #FFFFFF;
+            outline: none;
+            transition: border-color 0.18s, box-shadow 0.18s;
+            font-family: inherit;
+        }
+        .drawer-input:focus, .drawer-select:focus, .drawer-textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(200, 50, 26, 0.12);
+        }
+        .drawer-textarea { min-height: 66px; resize: vertical; }
+
+        .promo-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .promo-apply-btn {
+            background: #1C1410;
+            color: #FFFFFF;
+            border: none;
+            border-radius: 9px;
+            padding: 0 16px;
+            font-weight: 800;
+            font-size: 12.5px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .promo-apply-btn:hover { background: var(--primary); }
+
+        /* Phone group with crisp SVG flag dial-code selector */
+        .phone-group {
+            display: flex;
+            border: 1px solid #E2D5C9;
+            border-radius: 9px;
+            background: #FFFFFF;
+            position: relative;
+            direction: ltr;
+            transition: border-color 0.18s, box-shadow 0.18s;
+        }
+        .phone-group:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(200, 50, 26, 0.12);
+        }
+        .dial-trigger {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 10px;
+            background: #FAF6F2;
+            border: none;
+            border-right: 1px solid #E2D5C9;
+            border-radius: 9px 0 0 9px;
+            cursor: pointer;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #1C1410;
+            white-space: nowrap;
+            min-height: 40px;
+        }
+        .flag-icon {
+            width: 22px;
+            height: 15px;
+            border-radius: 2px;
+            object-fit: cover;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+            flex-shrink: 0;
+        }
+        .phone-local-input {
+            flex: 1;
+            border: none;
+            outline: none;
+            padding: 9px 11px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #1C1410;
+            background: transparent;
+            min-width: 0;
+        }
+        .phone-meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 5px;
+            font-size: 11px;
+            color: #6B5B53;
+        }
+        .phone-country-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 700;
+            color: #2E211B;
+        }
+
+        /* Collapsible Address Card */
+        .address-card {
+            border: 1px solid #E8DDD3;
+            border-radius: 12px;
+            background: #FFFCFA;
+            margin: 14px 0;
+            overflow: visible;
+        }
+        .address-card-header {
+            width: 100%;
+            background: #FAF5F0;
+            border: none;
+            border-bottom: 1px solid #EDE2D8;
+            border-radius: 12px 12px 0 0;
+            padding: 11px 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            font-weight: 900;
+            font-size: 13px;
+            color: #1C1410;
+        }
+        .address-card.collapsed .address-card-header {
+            border-bottom: none;
+            border-radius: 12px;
+        }
+        .address-card.collapsed .address-card-content {
+            display: none;
+        }
+        .address-card-content {
+            padding: 13px 12px 8px;
+        }
+        .addr-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .addr-sub-label {
+            font-size: 11.2px;
+            font-weight: 800;
+            color: #5C4B43;
+            margin-bottom: 3px;
+            display: block;
+        }
+        .addr-line-input {
+            width: 100%;
+            border: none;
+            border-bottom: 1.5px solid #E0D3C8;
+            background: transparent;
+            padding: 7px 2px;
+            font-size: 12.8px;
+            color: #1C1410;
+            outline: none;
+            font-family: inherit;
+        }
+        .addr-line-input:focus { border-bottom-color: var(--primary); }
+
+        /* Searchable Custom Picker (Country / Governorate / City / District) */
+        .picker-wrap {
+            position: relative;
+        }
+        .picker-trigger {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            border: none;
+            border-bottom: 1.5px solid #E0D3C8;
+            background: transparent;
+            padding: 7px 2px;
+            font-size: 12.6px;
+            color: #1C1410;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: right;
+            min-height: 33px;
+        }
+        .picker-trigger.placeholder { color: #9A8A80; font-weight: 600; }
+        .picker-trigger:focus { outline: none; border-bottom-color: var(--primary); }
+        .picker-trigger:disabled { opacity: 0.55; cursor: not-allowed; }
+        .picker-trigger-main {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .picker-icons {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+            color: #8A786E;
+            font-size: 11px;
+        }
+        .picker-clear {
+            padding: 0 3px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 900;
+            font-size: 13px;
+        }
+        .picker-clear:hover { color: #DC2626; background: #FEF2F2; }
+
+        .picker-dropdown {
+            display: none;
+            position: absolute;
+            top: calc(100% + 4px);
+            right: 0;
+            left: 0;
+            background: #FFFFFF;
+            border: 1px solid #DECFC2;
+            border-radius: 10px;
+            box-shadow: 0 12px 30px rgba(28, 20, 16, 0.18);
+            z-index: 1200;
+            max-height: 235px;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .picker-dropdown.open { display: flex; }
+        .picker-dropdown.dial-dd {
+            left: 0;
+            right: auto;
+            width: 255px;
+            direction: rtl;
+        }
+        .picker-search {
+            border: none;
+            border-bottom: 1px solid #EDE2D8;
+            padding: 8px 10px;
+            font-size: 12.5px;
+            outline: none;
+            background: #FAF6F2;
+            font-family: inherit;
+        }
+        .picker-list {
+            overflow-y: auto;
+            max-height: 190px;
+        }
+        .picker-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            font-size: 12.5px;
+            color: #1C1410;
+            cursor: pointer;
+            border-bottom: 1px solid #F6EFE9;
+        }
+        .picker-option:hover, .picker-option.selected {
+            background: var(--primary-soft);
+            color: var(--primary-dark);
+            font-weight: 800;
+        }
+        .picker-option-left {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+        }
+        .picker-empty {
+            padding: 12px;
+            text-align: center;
+            color: #8A786E;
+            font-size: 12px;
+        }
+
+        /* Upsell Checkbox & Summary Box */
+        .upsell-check {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 10px 11px;
+            border-radius: 10px;
+            background: #FFF7F2;
+            border: 1px solid #F3D9CA;
+            font-size: 12px;
+            font-weight: 700;
+            color: #4A2B1D;
+            cursor: pointer;
+            margin: 10px 0 12px;
+        }
+        .upsell-check input {
+            accent-color: var(--primary);
+            margin-top: 2px;
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+        }
+        .cart-summary-card {
+            background: #FAF6F2;
+            border: 1px solid #E8DDD3;
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 12.8px;
+        }
+        .summary-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 3px 0;
+            color: #5C4B43;
+            font-weight: 600;
+        }
+        .summary-line.discount { color: #15803D; font-weight: 800; }
+        .summary-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #E0D3C8;
+            margin-top: 8px;
+            padding-top: 9px;
+            font-size: 15.5px;
+            font-weight: 900;
+            color: #1C1410;
+        }
+        .summary-total span:last-child { color: var(--primary); font-size: 17px; }
+
+        .cart-drawer-footer {
+            padding: 12px 18px 16px;
+            background: #FFFFFF;
+            border-top: 1px solid #EDE2D8;
+            flex-shrink: 0;
+        }
+        .cart-drawer-footer .checkout-btn { margin-top: 0; }
+        @media (max-width: 480px) {
+            .addr-grid-2 { grid-template-columns: 1fr; }
         }
 
         @media (max-width: 980px) {
@@ -1138,79 +1670,259 @@
         </div>
     </div>
 
-    <!-- نافذة السلة والدفع (مع خيار التوصيل الصاروخي VIP) -->
-    <div class="modal-overlay" id="cartModal">
-        <div class="modal-box">
-            <span class="modal-close" onclick="closeModal('cartModal')">&times;</span>
-            <h2 style="margin-bottom: 12px;">🛒 حقيبة طلباتك</h2>
-            <div id="cartItemsList" style="max-height: 200px; overflow-y:auto; margin-bottom:15px;"></div>
-
-            <div style="display:flex; gap:8px; margin-bottom:15px;">
-                <input type="text" id="couponCode" class="search-input" placeholder="كود الخصم (جرب: KAYAN2026)">
-                <button class="btn-modern" style="background:#0F172A; color:white;" onclick="applyPromoCode()">تطبيق</button>
+    <!-- درج سلة المشتريات وإتمام الطلب (بتصميم مطعم أبو كيان الاحترافي) -->
+    <div class="cart-drawer-overlay" id="cartModal" onclick="if(event.target===this) closeCartDrawer()">
+        <aside class="cart-drawer-panel" role="dialog" aria-modal="true" aria-label="سلة المشتريات وإتمام الطلب">
+            <div class="cart-drawer-header">
+                <div>
+                    <div class="cart-drawer-title">سلة المشتريات وإتمام الطلب</div>
+                    <div class="cart-drawer-subtitle" id="drawerItemCountText">0 منتج</div>
+                </div>
+                <button type="button" class="cart-drawer-close" onclick="closeCartDrawer()" aria-label="إغلاق السلة">&times;</button>
             </div>
 
-            <!-- ميزة سرعة التوصيل المطلوب (عادي vs صاروخي VIP) -->
-            <div style="margin-top:10px;">
-                <label style="display:block; margin-bottom:6px; font-weight:bold; font-size:13px;">⚡ نوع وسرعة التوصيل المطلوبة:</label>
-                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-                    <label>
-                        <input type="radio" name="deliverySpeed" value="standard" checked hidden onchange="refreshCartTotal()">
-                        <div class="delivery-speed-card">
-                            <div style="font-weight:800; font-size:13px;">🛵 توصيل عادي</div>
-                            <div style="font-size:11px; color:var(--text-muted);">35 - 45 دقيقة (مجاناً)</div>
-                        </div>
+            <div class="cart-drawer-body">
+                <div id="cartItemsList"></div>
+
+                <!-- كود الخصم -->
+                <div class="promo-row">
+                    <input type="text" id="couponCode" class="drawer-input" placeholder="كود الخصم (مثال: KAYAN2026)">
+                    <button type="button" class="promo-apply-btn" onclick="applyPromoCode()">تطبيق</button>
+                </div>
+
+                <div class="cart-section-heading">🍽️ تفاصيل الطلب والتجهيز بالمطبخ</div>
+
+                <!-- اسم العميل -->
+                <div class="drawer-field">
+                    <label class="drawer-label" for="orderCustName">
+                        <span>اسم العميل <span class="req">*</span></span>
                     </label>
-                    <label>
-                        <input type="radio" name="deliverySpeed" value="turbo" hidden onchange="refreshCartTotal()">
-                        <div class="delivery-speed-card">
-                            <div style="font-weight:800; font-size:13px; color:var(--primary);">🚀 توصيل صاروخي VIP</div>
-                            <div style="font-size:11px; color:var(--text-muted);">15 - 25 دقيقة (+25 ج.م)</div>
-                        </div>
+                    <input type="text" id="orderCustName" class="drawer-input" placeholder="الاسم بالكامل (حروف فقط)" maxlength="80">
+                </div>
+
+                <!-- رقم الهاتف مع كود الدولة والعلم والكشف التلقائي -->
+                <div class="drawer-field">
+                    <label class="drawer-label" for="orderCustPhone">
+                        <span>رقم الهاتف (مصري أو دولي) <span class="req">*</span></span>
+                        <span class="counter-hint" id="phoneDigitCounter">0/11</span>
                     </label>
+                    <div class="phone-group">
+                        <button type="button" class="dial-trigger" id="dialTriggerBtn" onclick="togglePicker('dial')">
+                            <img class="flag-icon" id="dialFlagImg" alt="">
+                            <span id="dialCodeText">+20</span>
+                            <span style="font-size:10px; color:#8A786E;">▾</span>
+                        </button>
+                        <input type="tel" id="orderCustPhone" class="phone-local-input" placeholder="01012345678" oninput="handlePhoneInput(this.value)">
+                        <div class="picker-dropdown dial-dd" id="pickerDropdown-dial">
+                            <input type="text" class="picker-search" placeholder="ابحث عن الدولة أو الكود..." oninput="filterPickerOptions('dial', this.value)">
+                            <div class="picker-list" id="pickerList-dial"></div>
+                        </div>
+                    </div>
+                    <div class="phone-meta-row">
+                        <span class="phone-country-badge">
+                            <img class="flag-icon" id="phoneMetaFlag" alt="" style="width:18px; height:12px;">
+                            <span id="phoneMetaCountry">مصر (+20)</span>
+                        </span>
+                        <span>يدعم الإدخال التلقائي (+966، +971، 010)</span>
+                    </div>
+                </div>
+
+                <!-- بطاقة معلومات العنوان القابلة للطي -->
+                <div class="address-card" id="addressCardWrap">
+                    <button type="button" class="address-card-header" onclick="toggleAddressCard()">
+                        <span>📍 معلومات العنوان (Address Information)</span>
+                        <span id="addressChevron">▴</span>
+                    </button>
+                    <div class="address-card-content">
+                        <div class="addr-grid-2">
+                            <!-- الدولة -->
+                            <div class="drawer-field">
+                                <span class="addr-sub-label">الدولة (Country) <span style="color:#C8321A;">*</span></span>
+                                <div class="picker-wrap">
+                                    <button type="button" class="picker-trigger" id="countryTriggerBtn" onclick="togglePicker('country')">
+                                        <span class="picker-trigger-main">
+                                            <img class="flag-icon" id="addrCountryFlag" alt="" style="width:20px; height:13px;">
+                                            <span id="addrCountryLabel">مصر — Egypt</span>
+                                        </span>
+                                        <span class="picker-icons">
+                                            <span class="picker-clear" title="إعادة لمصر" onclick="event.stopPropagation(); resetGeoSelection()">×</span>
+                                            <span>▾</span>
+                                        </span>
+                                    </button>
+                                    <div class="picker-dropdown" id="pickerDropdown-country">
+                                        <input type="text" class="picker-search" placeholder="ابحث عن الدولة..." oninput="filterPickerOptions('country', this.value)">
+                                        <div class="picker-list" id="pickerList-country"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- المحافظة -->
+                            <div class="drawer-field">
+                                <span class="addr-sub-label" id="regionFieldLabel">المحافظة (Governorate) <span style="color:#C8321A;">*</span></span>
+                                <div class="picker-wrap">
+                                    <button type="button" class="picker-trigger placeholder" id="regionTriggerBtn" onclick="togglePicker('region')">
+                                        <span class="picker-trigger-main" id="addrRegionLabel">اختر المحافظة (27 محافظة)...</span>
+                                        <span class="picker-icons">
+                                            <span class="picker-clear" id="clearRegionBtn" style="display:none;" onclick="event.stopPropagation(); clearGeoField('region')">×</span>
+                                            <span>▾</span>
+                                        </span>
+                                    </button>
+                                    <div class="picker-dropdown" id="pickerDropdown-region">
+                                        <input type="text" class="picker-search" placeholder="ابحث عن المحافظة..." oninput="filterPickerOptions('region', this.value)">
+                                        <div class="picker-list" id="pickerList-region"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="addr-grid-2">
+                            <!-- المدينة / المنطقة -->
+                            <div class="drawer-field">
+                                <span class="addr-sub-label">المدينة / المنطقة (City) <span style="color:#C8321A;">*</span></span>
+                                <div class="picker-wrap">
+                                    <button type="button" class="picker-trigger placeholder" id="cityTriggerBtn" onclick="togglePicker('city')" disabled>
+                                        <span class="picker-trigger-main" id="addrCityLabel">اختر المحافظة أولاً...</span>
+                                        <span class="picker-icons">
+                                            <span class="picker-clear" id="clearCityBtn" style="display:none;" onclick="event.stopPropagation(); clearGeoField('city')">×</span>
+                                            <span>▾</span>
+                                        </span>
+                                    </button>
+                                    <div class="picker-dropdown" id="pickerDropdown-city">
+                                        <input type="text" class="picker-search" placeholder="ابحث أو اكتب المدينة..." oninput="filterPickerOptions('city', this.value)">
+                                        <div class="picker-list" id="pickerList-city"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- المركز / الحي -->
+                            <div class="drawer-field">
+                                <span class="addr-sub-label">المركز / الحي (Center)</span>
+                                <div class="picker-wrap">
+                                    <button type="button" class="picker-trigger placeholder" id="districtTriggerBtn" onclick="togglePicker('district')" disabled>
+                                        <span class="picker-trigger-main" id="addrDistrictLabel">اختر المدينة أولاً...</span>
+                                        <span class="picker-icons">
+                                            <span class="picker-clear" id="clearDistrictBtn" style="display:none;" onclick="event.stopPropagation(); clearGeoField('district')">×</span>
+                                            <span>▾</span>
+                                        </span>
+                                    </button>
+                                    <div class="picker-dropdown" id="pickerDropdown-district">
+                                        <input type="text" class="picker-search" placeholder="ابحث أو اكتب الحي..." oninput="filterPickerOptions('district', this.value)">
+                                        <div class="picker-list" id="pickerList-district"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="addr-grid-2">
+                            <div class="drawer-field">
+                                <label class="addr-sub-label" for="addrStreet">الشارع (Street) <span style="color:#C8321A;">*</span></label>
+                                <input type="text" id="addrStreet" class="addr-line-input" placeholder="اسم الشارع...">
+                            </div>
+                            <div class="drawer-field">
+                                <label class="addr-sub-label" for="addrStreet2">العنوان التفصيلي (Street 2)</label>
+                                <input type="text" id="addrStreet2" class="addr-line-input" placeholder="عمارة / دور / شقة (اختياري)...">
+                            </div>
+                        </div>
+
+                        <div class="drawer-field" style="margin-bottom:4px;">
+                            <label class="addr-sub-label" for="addrLandmark">علامة مميزة (Landmark)</label>
+                            <input type="text" id="addrLandmark" class="addr-line-input" placeholder="بجوار مسجد / أمام صيدلية / كمبوند (اختياري)...">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- تفاصيل خاصة بالمطعم: نوع الطلب وطريقة الدفع -->
+                <div class="addr-grid-2">
+                    <div class="drawer-field">
+                        <label class="drawer-label" for="orderTypeSelect">نوع الطلب</label>
+                        <select id="orderTypeSelect" class="drawer-select" onchange="handleOrderTypeChange()">
+                            <option value="توصيل دليفري" selected>🛵 توصيل دليفري</option>
+                            <option value="استلام من الفرع">🛍️ استلام من الفرع</option>
+                            <option value="تناول في الصالة">🍽️ تناول في الصالة</option>
+                        </select>
+                    </div>
+                    <div class="drawer-field">
+                        <label class="drawer-label" for="paymentTypeSelect">طريقة الدفع</label>
+                        <select id="paymentTypeSelect" class="drawer-select">
+                            <option value="كاش عند الاستلام" selected>الدفع عند الاستلام (كاش)</option>
+                            <option value="انستاباي / محفظة إلكترونية">انستاباي / محفظة إلكترونية</option>
+                            <option value="فيزا / كارت عند الاستلام">فيزا / كارت عند الاستلام</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- سرعة التوصيل (تظهر عند اختيار دليفري فقط) -->
+                <div class="drawer-field" id="deliverySpeedWrap">
+                    <label class="drawer-label"><span>سرعة التوصيل</span></label>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                        <label>
+                            <input type="radio" name="deliverySpeed" value="standard" checked hidden onchange="refreshCartTotal()">
+                            <div class="delivery-speed-card" style="padding:9px 8px;">
+                                <div style="font-weight:800; font-size:12.5px;">🛵 توصيل عادي</div>
+                                <div style="font-size:11px; color:var(--text-muted);">35 - 45 دقيقة (مجاناً)</div>
+                            </div>
+                        </label>
+                        <label>
+                            <input type="radio" name="deliverySpeed" value="turbo" hidden onchange="refreshCartTotal()">
+                            <div class="delivery-speed-card" style="padding:9px 8px;">
+                                <div style="font-weight:800; font-size:12.5px; color:var(--primary);">🚀 صاروخي VIP</div>
+                                <div style="font-size:11px; color:var(--text-muted);">15 - 25 دقيقة (+25 ج.م)</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- تجهيز الأدوات والتغليف (خاص بالطعام) -->
+                <div class="drawer-field">
+                    <label class="drawer-label" for="cutlerySelect">تجهيز الأدوات والتغليف</label>
+                    <select id="cutlerySelect" class="drawer-select">
+                        <option value="أدوات طعام كاملة ومناديل" selected>أدوات طعام كاملة ومناديل ومعقم</option>
+                        <option value="بدون أدوات بلاستيكية">بدون أدوات بلاستيكية (صديق للبيئة)</option>
+                        <option value="توصيل بدون تلامس عند الباب">توصيل بدون تلامس عند الباب</option>
+                    </select>
+                </div>
+
+                <!-- ملاحظات للمطبخ -->
+                <div class="drawer-field">
+                    <label class="drawer-label" for="kitchenNotesInput">ملاحظات للمطبخ (اختياري)</label>
+                    <textarea id="kitchenNotesInput" class="drawer-textarea" maxlength="190" placeholder="مثال: بدون بصل، صوص إضافي جانبي، زيادة تحمير، الاتصال قبل الوصول..."></textarea>
+                </div>
+
+                <!-- إضافة بوكس صوصات ومخللات ومشروب بارد -->
+                <label class="upsell-check">
+                    <input type="checkbox" id="extrasBoxCheck" onchange="refreshCartTotal()">
+                    <span>إضافة بوكس صوصات ومخللات ومشروب بارد (+35 ج.م · مجاني للطلبات فوق 600 ج.م)</span>
+                </label>
+
+                <!-- ملخص الحساب -->
+                <div class="cart-summary-card">
+                    <div class="summary-line">
+                        <span>المجموع الفرعي</span>
+                        <span id="summarySubtotal">0 ج.م</span>
+                    </div>
+                    <div class="summary-line discount" id="summaryDiscountRow" style="display:none;">
+                        <span>خصم الكود (20%)</span>
+                        <span id="summaryDiscountVal">-0 ج.م</span>
+                    </div>
+                    <div class="summary-line">
+                        <span>التوصيل</span>
+                        <span id="summaryDelivery">مجاناً</span>
+                    </div>
+                    <div class="summary-line">
+                        <span>بوكس الصوصات والمشروب</span>
+                        <span id="summaryExtras">بدون إضافة</span>
+                    </div>
+                    <div class="summary-total">
+                        <span>الإجمالي النهائي</span>
+                        <span id="finalCartAmount">0 ج.م</span>
+                    </div>
                 </div>
             </div>
 
-            <div style="display:flex; justify-content:space-between; font-weight:900; font-size:18px; margin: 15px 0;">
-                <span>المبلغ الإجمالي:</span>
-                <span id="finalCartAmount" style="color:var(--primary);">0 ج.م</span>
+            <div class="cart-drawer-footer">
+                <button type="button" class="checkout-btn" onclick="sendOrderToKitchen()">إتمام الطلب وإرسال للمطبخ 🍽️</button>
             </div>
-
-            <hr style="border:none; border-top:1px solid var(--border);">
-
-            <div style="margin-top:14px;">
-                <label style="display:block; margin-bottom:5px; font-weight:bold; font-size:13px;">اسم العميل</label>
-                <input type="text" id="orderCustName" class="search-input" placeholder="اكتب اسمك الكامل">
-            </div>
-            <div style="margin-top:12px;">
-                <label style="display:block; margin-bottom:5px; font-weight:bold; font-size:13px;">رقم هاتف للتواصل</label>
-                <input type="tel" id="orderCustPhone" class="search-input" placeholder="01xxxxxxxxx">
-            </div>
-            <div style="margin-top:12px;">
-                <label style="display:block; margin-bottom:5px; font-weight:bold; font-size:13px;">العنوان بالتفصيل أو رقم الترابيزة</label>
-                <input type="text" id="orderCustAddress" class="search-input" placeholder="المنطقة، الشارع، العمارة">
-            </div>
-
-            <div style="margin-top:14px;">
-                <label style="display:block; margin-bottom:6px; font-weight:bold; font-size:13px;">طريقة الدفع:</label>
-                <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px;">
-                    <label>
-                        <input type="radio" name="paymentType" value="كاش عند الاستلام" checked hidden>
-                        <div class="cat-chip" style="text-align:center; border-radius:12px;">💵 كاش</div>
-                    </label>
-                    <label>
-                        <input type="radio" name="paymentType" value="انستاباي / محفظة" hidden>
-                        <div class="cat-chip" style="text-align:center; border-radius:12px;">📱 انستاباي</div>
-                    </label>
-                    <label>
-                        <input type="radio" name="paymentType" value="فيزا / كارت أونلاين" hidden>
-                        <div class="cat-chip" style="text-align:center; border-radius:12px;">💳 كارت</div>
-                    </label>
-                </div>
-            </div>
-
-            <button class="checkout-btn" onclick="sendOrderToKitchen()">تأكيد وإرسال للمحل 🚀</button>
-        </div>
+        </aside>
     </div>
 
     <script type="module">
@@ -1245,6 +1957,15 @@
             getFoodFallbackImage,
             mergeMenuCatalog,
         } from '/catalog-data.js';
+        import {
+            COUNTRIES,
+            getFlagSvg,
+            getCountryByCode,
+            getRegionsForCountry,
+            getCitiesForRegion,
+            getDistrictsForCity,
+            detectCountryByPhone,
+        } from '/geo-data.js';
 
         // دالة التمرير صف صف (وحدة وحدة) بمقدار 450 بكسل
         function scrollStep(amount) {
@@ -1607,18 +2328,318 @@
                 id: String(currentCustomItem.id).replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64) || 'item',
                 name: String(currentCustomItem.name).slice(0, 120),
                 price: Math.min(100000, Math.max(0, Number(finalPrice) || 0)),
+                qty: 1,
+                category: String(currentCustomItem.category || ''),
+                img: safeImageUrl(currentCustomItem.img) || getFoodFallbackImage(currentCustomItem.category),
                 addonsText: (addonsSummary.length > 0 ? `(${addonsSummary.join(' + ')})` : '').slice(0, 200)
             };
 
-            userCart.push(cartEntry);
+            const existingIdx = userCart.findIndex(
+                (i) => i.id === cartEntry.id && i.addonsText === cartEntry.addonsText && i.price === cartEntry.price
+            );
+            if (existingIdx >= 0) {
+                userCart[existingIdx].qty = Math.min(20, (userCart[existingIdx].qty || 1) + 1);
+            } else {
+                userCart.push(cartEntry);
+            }
             updateCartCounter();
             closeModal('customizeModal');
-            alert(`تمت إضافة "${cartEntry.name}" ${cartEntry.addonsText} للسلة بنجاح!`);
+            openCartModal();
+        }
+
+        // ====== Checkout Geo & Phone State ======
+        let selectedDialCode = 'EG';
+        let selectedCountryCode = 'EG';
+        let selectedRegion = '';
+        let selectedCity = '';
+        let selectedDistrict = '';
+
+        function initGeoCheckoutUI() {
+            applyDialCountry('EG');
+            applyAddressCountry('EG', true);
+            renderPickerList('dial', '');
+            renderPickerList('country', '');
+            handleOrderTypeChange();
+        }
+
+        function applyDialCountry(code) {
+            const c = getCountryByCode(code);
+            selectedDialCode = c.code;
+            const flag = getFlagSvg(c.code);
+            const flagEl = document.getElementById('dialFlagImg');
+            const metaFlagEl = document.getElementById('phoneMetaFlag');
+            const dialText = document.getElementById('dialCodeText');
+            const metaCountry = document.getElementById('phoneMetaCountry');
+            const input = document.getElementById('orderCustPhone');
+            if (flagEl) flagEl.src = flag;
+            if (metaFlagEl) metaFlagEl.src = flag;
+            if (dialText) dialText.innerText = c.dialCode;
+            if (metaCountry) metaCountry.innerText = `${c.nameAr} (${c.dialCode})`;
+            if (input) {
+                input.placeholder = c.phoneExample;
+                updatePhoneCounter(input.value);
+            }
+        }
+
+        function updatePhoneCounter(rawVal) {
+            const c = getCountryByCode(selectedDialCode);
+            const digits = String(rawVal || '').replace(/\D/g, '');
+            const counterEl = document.getElementById('phoneDigitCounter');
+            if (counterEl) {
+                counterEl.innerText = `${digits.length}/${c.phoneMax}`;
+                counterEl.style.color = digits.length >= c.phoneMin && digits.length <= c.phoneMax ? '#15803D' : '#8A786E';
+            }
+        }
+
+        function handlePhoneInput(rawVal) {
+            const detected = detectCountryByPhone(rawVal);
+            const input = document.getElementById('orderCustPhone');
+            if (detected && String(rawVal).trim().match(/^(\+|00)/)) {
+                applyDialCountry(detected.country.code);
+                if (input && detected.localNumber !== undefined) {
+                    input.value = detected.localNumber;
+                }
+                updatePhoneCounter(detected.localNumber);
+                return;
+            }
+            if (detected && detected.country.code !== selectedDialCode && /^01[0125]/.test(String(rawVal).trim())) {
+                applyDialCountry(detected.country.code);
+            }
+            updatePhoneCounter(rawVal);
+        }
+
+        function applyAddressCountry(code, keepPhone = false) {
+            const c = getCountryByCode(code);
+            selectedCountryCode = c.code;
+            selectedRegion = '';
+            selectedCity = '';
+            selectedDistrict = '';
+
+            document.getElementById('addrCountryFlag').src = getFlagSvg(c.code);
+            document.getElementById('addrCountryLabel').innerText = `${c.nameAr} — ${c.nameEn}`;
+            document.getElementById('regionFieldLabel').innerHTML = `${escapeHtml(c.regionLabel)} <span style="color:#C8321A;">*</span>`;
+            resetRegionUI(c.regionHint);
+            resetCityUI('اختر المحافظة أولاً...', true);
+            resetDistrictUI('اختر المدينة أولاً...', true);
+            if (!keepPhone) {
+                applyDialCountry(c.code);
+            }
+        }
+
+        function resetRegionUI(hint) {
+            const lbl = document.getElementById('addrRegionLabel');
+            const btn = document.getElementById('regionTriggerBtn');
+            const clr = document.getElementById('clearRegionBtn');
+            lbl.innerText = hint || getCountryByCode(selectedCountryCode).regionHint;
+            btn.classList.add('placeholder');
+            if (clr) clr.style.display = 'none';
+        }
+
+        function resetCityUI(hint, disabled) {
+            const lbl = document.getElementById('addrCityLabel');
+            const btn = document.getElementById('cityTriggerBtn');
+            const clr = document.getElementById('clearCityBtn');
+            lbl.innerText = hint;
+            btn.classList.add('placeholder');
+            btn.disabled = !!disabled;
+            if (clr) clr.style.display = 'none';
+        }
+
+        function resetDistrictUI(hint, disabled) {
+            const lbl = document.getElementById('addrDistrictLabel');
+            const btn = document.getElementById('districtTriggerBtn');
+            const clr = document.getElementById('clearDistrictBtn');
+            lbl.innerText = hint;
+            btn.classList.add('placeholder');
+            btn.disabled = !!disabled;
+            if (clr) clr.style.display = 'none';
+        }
+
+        function resetGeoSelection() {
+            applyAddressCountry('EG', false);
+            closeAllPickers();
+        }
+
+        function clearGeoField(kind) {
+            if (kind === 'region') {
+                selectedRegion = '';
+                selectedCity = '';
+                selectedDistrict = '';
+                resetRegionUI();
+                resetCityUI('اختر المحافظة أولاً...', true);
+                resetDistrictUI('اختر المدينة أولاً...', true);
+            } else if (kind === 'city') {
+                selectedCity = '';
+                selectedDistrict = '';
+                resetCityUI('اختر المدينة / المنطقة...', !selectedRegion);
+                resetDistrictUI('اختر المدينة أولاً...', true);
+            } else if (kind === 'district') {
+                selectedDistrict = '';
+                resetDistrictUI('اختر المركز / الحي...', !selectedCity);
+            }
+            closeAllPickers();
+        }
+
+        function closeAllPickers() {
+            document.querySelectorAll('.picker-dropdown.open').forEach((el) => el.classList.remove('open'));
+        }
+
+        function togglePicker(kind) {
+            const dd = document.getElementById(`pickerDropdown-${kind}`);
+            if (!dd) return;
+            const willOpen = !dd.classList.contains('open');
+            closeAllPickers();
+            if (!willOpen) return;
+            renderPickerList(kind, '');
+            const search = dd.querySelector('.picker-search');
+            if (search) {
+                search.value = '';
+                setTimeout(() => search.focus(), 40);
+            }
+            dd.classList.add('open');
+        }
+
+        function filterPickerOptions(kind, q) {
+            renderPickerList(kind, q);
+        }
+
+        function renderPickerList(kind, queryText) {
+            const listEl = document.getElementById(`pickerList-${kind}`);
+            if (!listEl) return;
+            const q = String(queryText || '').trim().toLowerCase();
+
+            if (kind === 'dial' || kind === 'country') {
+                const filtered = COUNTRIES.filter((c) => {
+                    if (!q) return true;
+                    return c.nameAr.includes(q) || c.nameEn.toLowerCase().includes(q) || c.dialCode.includes(q) || c.code.toLowerCase().includes(q);
+                });
+                if (!filtered.length) {
+                    listEl.innerHTML = `<div class="picker-empty">لا توجد نتائج مطابقة</div>`;
+                    return;
+                }
+                listEl.innerHTML = filtered.map((c) => {
+                    const isSel = kind === 'dial' ? c.code === selectedDialCode : c.code === selectedCountryCode;
+                    return `
+                        <div class="picker-option ${isSel ? 'selected' : ''}" onclick="selectPickerValue('${kind}', '${c.code}')">
+                            <span class="picker-option-left">
+                                <img class="flag-icon" src="${getFlagSvg(c.code)}" alt="${escapeHtml(c.code)}">
+                                <span>${escapeHtml(c.nameAr)} — ${escapeHtml(c.nameEn)}</span>
+                            </span>
+                            <span dir="ltr" style="font-size:11.5px; color:#6B5B53; font-weight:700;">${escapeHtml(c.dialCode)}</span>
+                        </div>
+                    `;
+                }).join('');
+                return;
+            }
+
+            let options = [];
+            let activeVal = '';
+            if (kind === 'region') {
+                options = getRegionsForCountry(selectedCountryCode);
+                activeVal = selectedRegion;
+            } else if (kind === 'city') {
+                options = getCitiesForRegion(selectedCountryCode, selectedRegion);
+                activeVal = selectedCity;
+            } else if (kind === 'district') {
+                options = getDistrictsForCity(selectedCountryCode, selectedRegion, selectedCity);
+                activeVal = selectedDistrict;
+            }
+
+            const filtered = options.filter((opt) => !q || opt.toLowerCase().includes(q));
+            const rawTrim = String(queryText || '').trim();
+            let html = filtered.map((opt) => `
+                <div class="picker-option ${opt === activeVal ? 'selected' : ''}" data-val="${escapeHtml(opt)}" onclick="selectPickerValue('${kind}', this.dataset.val)">
+                    <span>${escapeHtml(opt)}</span>
+                </div>
+            `).join('');
+
+            // Allow typing a custom neighborhood/city when not found in list
+            if ((kind === 'city' || kind === 'district') && rawTrim && !options.includes(rawTrim)) {
+                html += `
+                    <div class="picker-option" data-val="${escapeHtml(rawTrim)}" onclick="selectPickerValue('${kind}', this.dataset.val)">
+                        <span>➕ استخدام: «${escapeHtml(rawTrim)}»</span>
+                    </div>
+                `;
+            }
+            listEl.innerHTML = html || `<div class="picker-empty">لا توجد نتائج مطابقة</div>`;
+        }
+
+        function selectPickerValue(kind, val) {
+            if (kind === 'dial') {
+                applyDialCountry(val);
+            } else if (kind === 'country') {
+                applyAddressCountry(val, false);
+            } else if (kind === 'region') {
+                selectedRegion = val;
+                selectedCity = '';
+                selectedDistrict = '';
+                document.getElementById('addrRegionLabel').innerText = val;
+                document.getElementById('regionTriggerBtn').classList.remove('placeholder');
+                document.getElementById('clearRegionBtn').style.display = 'inline';
+                resetCityUI('اختر المدينة / المنطقة...', false);
+                resetDistrictUI('اختر المدينة أولاً...', true);
+            } else if (kind === 'city') {
+                selectedCity = val;
+                selectedDistrict = '';
+                document.getElementById('addrCityLabel').innerText = val;
+                document.getElementById('cityTriggerBtn').classList.remove('placeholder');
+                document.getElementById('clearCityBtn').style.display = 'inline';
+                const dists = getDistrictsForCity(selectedCountryCode, selectedRegion, val);
+                resetDistrictUI(dists.length ? 'اختر المركز / الحي...' : 'اكتب اسم الحي (اختياري)...', false);
+            } else if (kind === 'district') {
+                selectedDistrict = val;
+                document.getElementById('addrDistrictLabel').innerText = val;
+                document.getElementById('districtTriggerBtn').classList.remove('placeholder');
+                document.getElementById('clearDistrictBtn').style.display = 'inline';
+            }
+            closeAllPickers();
+        }
+
+        function toggleAddressCard() {
+            const card = document.getElementById('addressCardWrap');
+            const chev = document.getElementById('addressChevron');
+            if (!card) return;
+            const isCollapsed = card.classList.toggle('collapsed');
+            if (chev) chev.innerText = isCollapsed ? '▾' : '▴';
+        }
+
+        function handleOrderTypeChange() {
+            const orderType = document.getElementById('orderTypeSelect')?.value || 'توصيل دليفري';
+            const isDelivery = orderType === 'توصيل دليفري';
+            const addrCard = document.getElementById('addressCardWrap');
+            const speedWrap = document.getElementById('deliverySpeedWrap');
+            if (addrCard) addrCard.style.display = isDelivery ? 'block' : 'none';
+            if (speedWrap) speedWrap.style.display = isDelivery ? 'block' : 'none';
+            if (!isDelivery) {
+                const std = document.querySelector('input[name="deliverySpeed"][value="standard"]');
+                if (std) std.checked = true;
+            }
+            refreshCartTotal();
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.picker-wrap') && !e.target.closest('.phone-group')) {
+                closeAllPickers();
+            }
+        });
+
+        function closeCartDrawer() {
+            const el = document.getElementById('cartModal');
+            if (el) el.classList.remove('open');
+            closeAllPickers();
+        }
+
+        function getCartTotalUnits() {
+            return userCart.reduce((acc, item) => acc + (Number(item.qty) || 1), 0);
+        }
+
+        function getCartRawSubtotal() {
+            return userCart.reduce((acc, item) => acc + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
         }
 
         function updateCartCounter() {
-            const count = userCart.length;
-            const rawSum = userCart.reduce((total, cur) => total + (Number(cur.price) || 0), 0);
+            const count = getCartTotalUnits();
+            const rawSum = getCartRawSubtotal();
             const discounted = discountRate > 0 ? rawSum - (rawSum * discountRate) : rawSum;
             const badge = document.getElementById('cartCountBadge');
             if (badge) badge.innerText = count;
@@ -1626,104 +2647,251 @@
             if (floatCount) floatCount.innerText = count;
             const floatTotal = document.getElementById('floatingCartTotal');
             if (floatTotal) floatTotal.innerText = `${Math.round(discounted)} ج.م`;
+            const drawerCount = document.getElementById('drawerItemCountText');
+            if (drawerCount) drawerCount.innerText = `${count} ${count === 1 ? 'منتج' : count === 2 ? 'منتجان' : 'منتجات'}`;
+        }
+
+        function renderCartItemsList() {
+            const listDiv = document.getElementById('cartItemsList');
+            if (!listDiv) return;
+
+            if (userCart.length === 0) {
+                listDiv.innerHTML = `
+                    <div class="cart-empty-box">
+                        <strong>سلة المشتريات فارغة حالياً</strong>
+                        <span>أضف أي وجبة أو مشروب من القائمة وسوف يظهر هنا لإتمام الطلب وإرساله للمطبخ.</span>
+                    </div>
+                `;
+                return;
+            }
+
+            listDiv.innerHTML = userCart.map((item, idx) => {
+                const qty = Number(item.qty) || 1;
+                const lineTotal = (Number(item.price) || 0) * qty;
+                const imgSrc = escapeHtml(safeImageUrl(item.img) || getFoodFallbackImage(item.category));
+                const safeCat = escapeHtml(item.category || '');
+                return `
+                    <div class="cart-item-row">
+                        <img src="${imgSrc}" alt="${escapeHtml(item.name)}" data-cat="${safeCat}" class="cart-item-thumb" onerror="handleFoodImgError(this)">
+                        <div class="cart-item-info">
+                            <div class="cart-item-name">${escapeHtml(item.name)}</div>
+                            ${item.addonsText ? `<div class="cart-item-meta">${escapeHtml(item.addonsText)}</div>` : ''}
+                            <div class="cart-item-price">${Math.round(lineTotal)} ج.م</div>
+                        </div>
+                        <div class="cart-qty-controls">
+                            <button type="button" class="cart-qty-btn" onclick="changeCartQty(${idx}, -1)" aria-label="إنقاص">−</button>
+                            <span class="cart-qty-num">${qty}</span>
+                            <button type="button" class="cart-qty-btn" onclick="changeCartQty(${idx}, 1)" aria-label="زيادة">+</button>
+                            <button type="button" class="cart-del-btn" onclick="removeCartIndex(${idx})" title="حذف الصنف">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function openCartModal() {
-            const listDiv = document.getElementById('cartItemsList');
-            listDiv.innerHTML = '';
-
-            if (userCart.length === 0) {
-                listDiv.innerHTML = '<p style="text-align:center; padding:20px; color:gray;">سلة طلباتك فارغة حالياً</p>';
-            } else {
-                userCart.forEach((item, idx) => {
-                    listDiv.innerHTML += `
-                        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #eee;">
-                            <div>
-                                <div style="font-weight:700;">${escapeHtml(item.name)}</div>
-                                <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(item.addonsText || '')}</div>
-                                <small style="color:var(--primary); font-weight:bold;">${Number(item.price) || 0} ج.م</small>
-                            </div>
-                            <button onclick="removeCartIndex(${idx})" style="border:none; background:none; color:red; cursor:pointer;">إلغاء ✕</button>
-                        </div>
-                    `;
-                });
-            }
+            renderCartItemsList();
+            updateCartCounter();
             refreshCartTotal();
-            openModal('cartModal');
+            const el = document.getElementById('cartModal');
+            if (el) el.classList.add('open');
+        }
+
+        function changeCartQty(idx, delta) {
+            const item = userCart[idx];
+            if (!item) return;
+            const nextQty = (Number(item.qty) || 1) + delta;
+            if (nextQty <= 0) {
+                userCart.splice(idx, 1);
+            } else {
+                item.qty = Math.min(20, nextQty);
+            }
+            updateCartCounter();
+            renderCartItemsList();
+            refreshCartTotal();
         }
 
         function removeCartIndex(idx) {
             userCart.splice(idx, 1);
             updateCartCounter();
-            openCartModal();
+            renderCartItemsList();
+            refreshCartTotal();
         }
 
         function applyPromoCode() {
             const val = document.getElementById('couponCode').value.trim();
-            if(val.toUpperCase() === 'KAYAN2026') {
+            if (val.toUpperCase() === 'KAYAN2026') {
                 discountRate = 0.20;
                 alert('عظيم! تم تطبيق خصم 20% على إجمالي طلبك 🎉');
                 refreshCartTotal();
+            } else if (!val) {
+                discountRate = 0;
+                refreshCartTotal();
             } else {
-                alert('كود الخصم غير صحيح!');
+                alert('كود الخصم غير صحيح! (جرب: KAYAN2026)');
             }
-        }
-
-        // احتساب الإجمالي مع إضافة رسوم التوصيل الصاروخي VIP
-        function refreshCartTotal() {
-            let sum = userCart.reduce((total, cur) => total + cur.price, 0);
-            if(discountRate > 0) sum = sum - (sum * discountRate);
-
-            const isTurbo = document.querySelector('input[name="deliverySpeed"]:checked')?.value === 'turbo';
-            const deliveryExtra = isTurbo ? 25 : 0;
-            const finalAmount = sum + deliveryExtra;
-
-            let label = `${finalAmount.toFixed(0)} ج.م`;
-            if (isTurbo) {
-                label += ' (شامل +25 ج.م توصيل صاروخي VIP 🚀)';
-            } else if (discountRate > 0) {
-                label += ' (شامل الخصم 20%)';
-            }
-
-            document.getElementById('finalCartAmount').innerText = label;
-            const floatTotal = document.getElementById('floatingCartTotal');
-            if (floatTotal) floatTotal.innerText = `${finalAmount.toFixed(0)} ج.م`;
         }
 
         function computeCartAmount() {
-            let sum = userCart.reduce((total, cur) => total + (Number(cur.price) || 0), 0);
-            if (discountRate > 0) sum = sum - (sum * discountRate);
-            const isTurbo = document.querySelector('input[name="deliverySpeed"]:checked')?.value === 'turbo';
+            const rawSum = getCartRawSubtotal();
+            const discountVal = discountRate > 0 ? Math.round(rawSum * discountRate) : 0;
+            const afterDiscount = Math.max(0, rawSum - discountVal);
+
+            const orderType = document.getElementById('orderTypeSelect')?.value || 'توصيل دليفري';
+            const isDelivery = orderType === 'توصيل دليفري';
+            const isTurbo = isDelivery && (document.querySelector('input[name="deliverySpeed"]:checked')?.value === 'turbo');
             const deliveryExtra = isTurbo ? 25 : 0;
-            const totalAmount = Math.min(1000000, Math.max(0, Math.round(sum + deliveryExtra)));
-            let label = `${totalAmount} ج.م`;
-            if (isTurbo) {
-                label += ' (شامل +25 ج.م توصيل صاروخي VIP 🚀)';
-            } else if (discountRate > 0) {
-                label += ' (شامل الخصم 20%)';
+
+            const wantsExtrasBox = !!document.getElementById('extrasBoxCheck')?.checked;
+            const extrasIsFree = wantsExtrasBox && rawSum >= 600;
+            const extrasExtra = wantsExtrasBox && !extrasIsFree ? 35 : 0;
+
+            const totalAmount = Math.min(1000000, Math.max(0, Math.round(afterDiscount + deliveryExtra + extrasExtra)));
+            const parts = [];
+            if (isTurbo) parts.push('+25 VIP');
+            if (wantsExtrasBox) parts.push(extrasIsFree ? 'بوكس صوصات مجاني' : '+35 بوكس صوصات');
+            if (discountVal > 0) parts.push('خصم 20%');
+            const label = `${totalAmount} ج.م${parts.length ? ` (${parts.join(' · ')})` : ''}`.slice(0, 120);
+
+            return {
+                rawSum,
+                discountVal,
+                orderType,
+                isDelivery,
+                isTurbo,
+                deliveryExtra,
+                wantsExtrasBox,
+                extrasIsFree,
+                extrasExtra,
+                totalAmount,
+                label,
+            };
+        }
+
+        function refreshCartTotal() {
+            const info = computeCartAmount();
+            const subEl = document.getElementById('summarySubtotal');
+            const discRow = document.getElementById('summaryDiscountRow');
+            const discVal = document.getElementById('summaryDiscountVal');
+            const delEl = document.getElementById('summaryDelivery');
+            const extEl = document.getElementById('summaryExtras');
+            const finalEl = document.getElementById('finalCartAmount');
+
+            if (subEl) subEl.innerText = `${Math.round(info.rawSum)} ج.م`;
+            if (discRow) discRow.style.display = info.discountVal > 0 ? 'flex' : 'none';
+            if (discVal) discVal.innerText = `-${info.discountVal} ج.م`;
+            if (delEl) {
+                delEl.innerText = !info.isDelivery
+                    ? info.orderType
+                    : (info.isTurbo ? '+25 ج.م (صاروخي VIP)' : 'مجاناً');
             }
-            return { totalAmount, isTurbo, label: label.slice(0, 120) };
+            if (extEl) {
+                extEl.innerText = !info.wantsExtrasBox
+                    ? 'بدون إضافة'
+                    : (info.extrasIsFree ? 'مجاني 🎉' : '+35 ج.م');
+            }
+            if (finalEl) finalEl.innerText = `${info.totalAmount} ج.م`;
+
+            const floatTotal = document.getElementById('floatingCartTotal');
+            if (floatTotal) floatTotal.innerText = `${info.totalAmount} ج.م`;
         }
 
         async function sendOrderToKitchen() {
-            const name = document.getElementById('orderCustName').value.trim().slice(0, 80);
-            const phone = document.getElementById('orderCustPhone').value.trim().slice(0, 20);
-            const address = (document.getElementById('orderCustAddress').value.trim() || 'استلام بالمطعم').slice(0, 200);
-            const payType = document.querySelector('input[name="paymentType"]:checked').value;
-
-            if (!name || !phone) {
-                alert('من فضلك اكتب الاسم ورقم الموبايل!');
-                return;
-            }
-            if (!/^[0-9+\-\s]{7,20}$/.test(phone)) {
-                alert('يرجى إدخال رقم هاتف صحيح (7 إلى 20 رقماً).');
-                return;
-            }
             if (userCart.length === 0) {
-                alert('السلة فارغة!');
+                alert('سلة المشتريات فارغة حالياً! أضف وجبة أو مشروباً أولاً.');
                 return;
             }
-            if (userCart.length > MAX_ITEMS_PER_ORDER) {
+
+            const name = document.getElementById('orderCustName').value.trim().slice(0, 80);
+            const dialCountry = getCountryByCode(selectedDialCode);
+            const rawLocalPhone = document.getElementById('orderCustPhone').value.trim();
+            const localDigits = rawLocalPhone.replace(/\D/g, '');
+            const orderType = document.getElementById('orderTypeSelect').value;
+            const isDelivery = orderType === 'توصيل دليفري';
+            const payType = document.getElementById('paymentTypeSelect').value;
+            const cutlery = document.getElementById('cutlerySelect').value;
+            const kitchenNotes = document.getElementById('kitchenNotesInput').value.trim().slice(0, 190);
+
+            if (!name || name.length < 2) {
+                alert('من فضلك أدخل اسم العميل بالكامل.');
+                document.getElementById('orderCustName').focus();
+                return;
+            }
+            if (localDigits.length < Math.min(7, dialCountry.phoneMin) || localDigits.length > 15) {
+                alert(`يرجى إدخال رقم هاتف صحيح لدولة ${dialCountry.nameAr} (مثال: ${dialCountry.phoneExample}).`);
+                document.getElementById('orderCustPhone').focus();
+                return;
+            }
+
+            const fullPhone = `${dialCountry.dialCode} ${localDigits}`.slice(0, 20);
+            if (!/^[0-9+\-\s]{7,20}$/.test(fullPhone)) {
+                alert('صيغة رقم الهاتف غير صحيحة.');
+                return;
+            }
+
+            let fullAddress = orderType;
+            if (isDelivery) {
+                const street = document.getElementById('addrStreet').value.trim();
+                const street2 = document.getElementById('addrStreet2').value.trim();
+                const landmark = document.getElementById('addrLandmark').value.trim();
+                const addrCountry = getCountryByCode(selectedCountryCode);
+
+                if (!selectedRegion) {
+                    alert(`من فضلك اختر ${addrCountry.regionLabel}.`);
+                    return;
+                }
+                if (!selectedCity) {
+                    alert('من فضلك اختر المدينة أو المنطقة.');
+                    return;
+                }
+                if (!street) {
+                    alert('من فضلك أدخل اسم الشارع في معلومات العنوان.');
+                    document.getElementById('addrStreet').focus();
+                    return;
+                }
+                const addrParts = [
+                    addrCountry.nameAr,
+                    selectedRegion,
+                    selectedCity,
+                    selectedDistrict,
+                    `ش. ${street}`,
+                    street2,
+                    landmark ? `علامة: ${landmark}` : '',
+                ].filter(Boolean);
+                fullAddress = addrParts.join(' · ').slice(0, 200);
+            }
+
+            const info = computeCartAmount();
+            const sanitizedItems = userCart.map((item) => {
+                const qty = Number(item.qty) || 1;
+                const displayName = qty > 1 ? `${item.name} (×${qty})` : item.name;
+                return {
+                    id: String(item.id).replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64) || 'item',
+                    name: String(displayName).slice(0, 120),
+                    price: Math.min(100000, Math.max(0, Math.round((Number(item.price) || 0) * qty))),
+                    addonsText: String(item.addonsText || '').slice(0, 200),
+                };
+            });
+
+            if (info.wantsExtrasBox && sanitizedItems.length < MAX_ITEMS_PER_ORDER) {
+                sanitizedItems.push({
+                    id: 'extras-box',
+                    name: 'بوكس صوصات ومخللات ومشروب بارد',
+                    price: info.extrasIsFree ? 0 : 35,
+                    addonsText: info.extrasIsFree ? 'مجاني (طلب فوق 600 ج.م)' : 'إضافة اختيارية',
+                });
+            }
+            const noteParts = [cutlery, kitchenNotes].filter(Boolean).join(' — ').slice(0, 200);
+            if (noteParts && sanitizedItems.length < MAX_ITEMS_PER_ORDER) {
+                sanitizedItems.push({
+                    id: 'kitchen-note',
+                    name: 'ملاحظات المطبخ',
+                    price: 0,
+                    addonsText: noteParts,
+                });
+            }
+
+            if (sanitizedItems.length > MAX_ITEMS_PER_ORDER) {
                 alert(`الحد الأقصى للطلب الواحد هو ${MAX_ITEMS_PER_ORDER} صنفاً.`);
                 return;
             }
@@ -1741,16 +2909,9 @@
                 }
             }
 
-            const { totalAmount, isTurbo, label } = computeCartAmount();
             const orderNo = String(Math.floor(1000 + Math.random() * 9000));
             const timeText = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }).slice(0, 40);
-            const paymentMethod = `${payType} - [${isTurbo ? '🚀 صاروخي VIP' : '🛵 عادي'}]`.slice(0, 100);
-            const sanitizedItems = userCart.map(item => ({
-                id: String(item.id).replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64) || 'item',
-                name: String(item.name).slice(0, 120),
-                price: Math.min(100000, Math.max(0, Number(item.price) || 0)),
-                addonsText: String(item.addonsText || '').slice(0, 200),
-            }));
+            const paymentMethod = `${orderType} · ${payType}${info.isTurbo ? ' [صاروخي VIP]' : ''}`.slice(0, 100);
 
             try {
                 await addDoc(collection(db, 'orders'), {
@@ -1758,12 +2919,12 @@
                     orderNo,
                     timeText,
                     customerName: name,
-                    customerPhone: phone,
-                    customerAddress: address,
+                    customerPhone: fullPhone,
+                    customerAddress: fullAddress,
                     paymentMethod,
-                    deliverySpeed: isTurbo ? 'turbo' : 'standard',
-                    totalAmount,
-                    amountLabel: label,
+                    deliverySpeed: info.isTurbo ? 'turbo' : 'standard',
+                    totalAmount: info.totalAmount,
+                    amountLabel: info.label,
                     status: ORDER_STATUS_PENDING,
                     items: sanitizedItems,
                     cancellationFee: 0,
@@ -1777,15 +2938,21 @@
                 return;
             }
 
-            alert(`ألف هنا وشفا يا ${name}! تم إرسال طلبك برقم #${orderNo}.\n${isTurbo ? '⚡ طلبك مصنف كأولوية قصوى بتوصيل صاروخي VIP!' : ''}\nسننقلك الآن لصفحة متابعة الطلب لايف.`);
+            alert(`ألف هنا وشفا يا ${name}! تم إرسال طلبك برقم #${orderNo}.\n${info.isTurbo ? '⚡ طلبك مصنف كأولوية قصوى بتوصيل صاروخي VIP!' : ''}\nسننقلك الآن لصفحة متابعة الطلب لايف.`);
             userCart = [];
             discountRate = 0;
+            const extrasEl = document.getElementById('extrasBoxCheck');
+            if (extrasEl) extrasEl.checked = false;
+            const notesEl = document.getElementById('kitchenNotesInput');
+            if (notesEl) notesEl.value = '';
             updateCartCounter();
-            closeModal('cartModal');
+            closeCartDrawer();
 
             document.getElementById('trackOrderInput').value = orderNo;
             switchPage('track');
         }
+
+        initGeoCheckoutUI();
 
         function renderTrackerBox() {
             const box = document.getElementById('trackDetailsBox');
@@ -1921,6 +3088,8 @@
             changeAddonQty,
             confirmAddToCart,
             openCartModal,
+            closeCartDrawer,
+            changeCartQty,
             removeCartIndex,
             applyPromoCode,
             refreshCartTotal,
@@ -1932,6 +3101,14 @@
             handleCustomerGoogleAuth,
             scrollToFeatured,
             handleFoodImgError,
+            togglePicker,
+            filterPickerOptions,
+            selectPickerValue,
+            clearGeoField,
+            resetGeoSelection,
+            toggleAddressCard,
+            handlePhoneInput,
+            handleOrderTypeChange,
         });
     </script>
 </body>

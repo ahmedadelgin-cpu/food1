@@ -1434,7 +1434,7 @@
             }).length;
             const totalItemsCount = ordersCache
                 .filter((o) => !(o.status || '').includes('ملغي'))
-                .reduce((acc, o) => acc + (Array.isArray(o.items) ? o.items.length : 0), 0);
+                .reduce((acc, o) => acc + (Array.isArray(o.items) ? o.items.filter((i) => i.id !== 'kitchen-note').length : 0), 0);
             const totalRevenue = ordersCache
                 .filter((o) => !(o.status || '').includes('ملغي'))
                 .reduce((acc, o) => acc + (Number(o.totalAmount) || 0), 0);
@@ -1494,8 +1494,10 @@
                 const statusClass = getStatusClass(currentStatus);
                 const isTurbo = ord.deliverySpeed === 'turbo' || (ord.paymentMethod || '').includes('صاروخي');
                 const itemsList = Array.isArray(ord.items) ? ord.items : [];
-                const previewItems = itemsList.slice(0, 2).map((i) => `${escapeHtml(i.name)} (1x)`).join('، ')
-                    + (itemsList.length > 2 ? ` +${itemsList.length - 2}` : '');
+                const foodItems = itemsList.filter((i) => i.id !== 'kitchen-note');
+                const noteItem = itemsList.find((i) => i.id === 'kitchen-note');
+                const previewItems = foodItems.slice(0, 2).map((i) => `${escapeHtml(i.name)}`).join('، ')
+                    + (foodItems.length > 2 ? ` +${foodItems.length - 2}` : '');
                 const phoneText = escapeHtml(ord.customerPhone || 'بدون هاتف');
                 const phoneHref = encodeURIComponent(String(ord.customerPhone || '').replace(/[^\d+\-]/g, ''));
                 const amountText = escapeHtml(`${Math.round(Number(ord.totalAmount) || 0).toLocaleString('en-US')} ج.م`);
@@ -1520,7 +1522,7 @@
                         </td>
                         <td>
                             <div class="items-summary-text">${previewItems || '—'}</div>
-                            <div class="items-sub-meta">${itemsList.length} ${itemsList.length === 1 ? 'صنف' : 'أصناف'}</div>
+                            <div class="items-sub-meta">${foodItems.length} ${foodItems.length === 1 ? 'صنف' : 'أصناف'}${noteItem ? ' · 📝 ملاحظة للمطبخ' : ''}</div>
                         </td>
                         <td class="price-cell">${amountText}</td>
                         <td>
@@ -1569,23 +1571,30 @@
             if (!ord) return;
             document.getElementById('detailsModalTitle').innerText = `تفاصيل الطلب #ORD-${ord.orderNo || ord.id}`;
             const itemsList = Array.isArray(ord.items) ? ord.items : [];
+            const foodItems = itemsList.filter((i) => i.id !== 'kitchen-note');
+            const noteItem = itemsList.find((i) => i.id === 'kitchen-note');
             const isCancelled = (ord.status || '').includes('ملغي');
             document.getElementById('detailsModalBody').innerHTML = `
                 <div class="detail-row"><strong>العميل:</strong><span>${escapeHtml(ord.customerName || 'عميل')}</span></div>
                 <div class="detail-row"><strong>الهاتف:</strong><span dir="ltr">${escapeHtml(ord.customerPhone || '—')}</span></div>
                 <div class="detail-row"><strong>العنوان:</strong><span>${escapeHtml(ord.customerAddress || 'استلام من المطعم')}</span></div>
-                <div class="detail-row"><strong>الدفع والتوصيل:</strong><span>${escapeHtml(ord.paymentMethod || '—')}</span></div>
+                <div class="detail-row"><strong>نوع الطلب والدفع:</strong><span>${escapeHtml(ord.paymentMethod || '—')}</span></div>
                 <div class="detail-row"><strong>الوقت:</strong><span>${escapeHtml(formatOrderDate(ord))}</span></div>
                 <div class="detail-row"><strong>الحالة:</strong><span style="font-weight:900; color:var(--primary);">${escapeHtml(ord.status || ORDER_STATUS_PENDING)}</span></div>
                 <div class="detail-row"><strong>الإجمالي:</strong><span style="font-weight:900;">${escapeHtml(ord.amountLabel || `${ord.totalAmount || 0} ج.م`)}</span></div>
+                ${noteItem ? `
+                    <div style="margin-top:12px; padding:10px 12px; border-radius:10px; background:#FFFBEB; border:1px solid #FCD34D; color:#92400E; font-size:13px;">
+                        <strong>📝 ملاحظات المطبخ:</strong> ${escapeHtml(noteItem.addonsText || '')}
+                    </div>
+                ` : ''}
                 ${isCancelled ? `
                     <div style="margin-top:12px; padding:10px 12px; border-radius:10px; background:var(--danger-soft); border:1px solid #FCA5A5; color:#991B1B; font-size:13px;">
                         رسوم الإلغاء (10%): <strong>${Number(ord.cancellationFee || 0).toFixed(0)} ج.م</strong> — المسترد للعميل: <strong>${Number(ord.refundAmount || 0).toFixed(0)} ج.م</strong>
                     </div>
                 ` : ''}
                 <div style="margin-top:14px;">
-                    <strong style="display:block; margin-bottom:8px;">الأصناف (${itemsList.length}):</strong>
-                    ${itemsList.map((i) => `
+                    <strong style="display:block; margin-bottom:8px;">الأصناف (${foodItems.length}):</strong>
+                    ${foodItems.map((i) => `
                         <div style="padding:8px 10px; border:1px solid var(--border); border-radius:10px; margin-bottom:6px; background:#FFFDFB; display:flex; justify-content:space-between; gap:8px;">
                             <span><strong>${escapeHtml(i.name)}</strong> ${i.addonsText ? `<span style="color:var(--text-muted); font-size:12px;">${escapeHtml(i.addonsText)}</span>` : ''}</span>
                             <strong style="color:var(--primary); white-space:nowrap;">${Number(i.price || 0)} ج.م</strong>
