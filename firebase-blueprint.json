@@ -1,0 +1,301 @@
+{
+  "entities": {
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Authorized restaurant administrator record (managed server-side or via console).",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120,
+          "description": "Verified administrator email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Assigned role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the admin record was created."
+        }
+      },
+      "required": ["role"]
+    },
+    "OrderItem": {
+      "title": "OrderItem",
+      "description": "A single customized item inside a customer order.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Menu item identifier."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of the menu item."
+        },
+        "price": {
+          "type": "number",
+          "description": "Computed item price including selected add-ons (0 to 100000)."
+        },
+        "addonsText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Summary text of selected sauces and add-ons."
+        }
+      },
+      "required": ["id", "name", "price", "addonsText"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer food order submitted to Abu Kayan restaurant kitchen.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID of the customer who placed the order."
+        },
+        "orderNo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12,
+          "pattern": "^[0-9]+$",
+          "description": "Human-friendly order number displayed to customer and kitchen."
+        },
+        "timeText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Formatted local order time."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Customer full name (PII)."
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]+$",
+          "description": "Customer phone number (PII)."
+        },
+        "customerAddress": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Delivery address or table number (PII)."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Selected payment method and delivery tier label."
+        },
+        "deliverySpeed": {
+          "type": "string",
+          "enum": ["standard", "turbo"],
+          "description": "Delivery speed option."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Numeric order total in EGP (0 to 1000000)."
+        },
+        "amountLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Formatted total price string shown in the UI."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "قيد الانتظار ⏳",
+            "جاري التحضير في المطبخ 👨‍🍳",
+            "خرج مع الدليفري 🛵",
+            "تم التسليم بنجاح ✅",
+            "ملغي بخصم 10% ❌"
+          ],
+          "description": "Current order lifecycle status."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list (1 to 25) of ordered items."
+        },
+        "cancellationFee": {
+          "type": "number",
+          "description": "Cancellation fee (10% when cancelled)."
+        },
+        "refundAmount": {
+          "type": "number",
+          "description": "Amount refunded to customer upon cancellation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of order creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "userId",
+        "orderNo",
+        "timeText",
+        "customerName",
+        "customerPhone",
+        "customerAddress",
+        "paymentMethod",
+        "deliverySpeed",
+        "totalAmount",
+        "amountLabel",
+        "status",
+        "items",
+        "cancellationFee",
+        "refundAmount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Custom menu item added by an authorized administrator.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Item display name."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "ساندوتشات برجر ولحوم",
+            "دجاج ومقرمشات",
+            "وجبات ومكس جريل",
+            "بيتزا ومقبلات",
+            "موهيتو ومنعشات",
+            "عصائر وسموذي",
+            "غازية وساخنة"
+          ],
+          "description": "Menu category."
+        },
+        "price": {
+          "type": "number",
+          "description": "Item price in EGP (0 to 100000)."
+        },
+        "desc": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Item description."
+        },
+        "img": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500,
+          "pattern": "^https?://.+",
+          "description": "External HTTPS/HTTP image URL (no base64 blobs)."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the item is visible on the public menu."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID who created this item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "price",
+        "desc",
+        "img",
+        "active",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MenuHidden": {
+      "title": "MenuHidden",
+      "description": "Marker hiding one of the built-in bundled menu items across all clients.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identifier of the hidden built-in menu item."
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "True when the built-in menu item is hidden."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID who hid the item."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of update."
+        }
+      },
+      "required": ["itemId", "hidden", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Read-only admin role markers keyed by Firebase Auth UID."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders with PII restricted to the owning user and admins."
+    },
+    "/menuItems/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Publicly readable active custom menu items writable only by admins."
+    },
+    "/menuHidden/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuHidden" },
+      "description": "Hidden markers for built-in bundled menu items writable only by admins."
+    }
+  }
+}

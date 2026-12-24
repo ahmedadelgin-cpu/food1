@@ -594,6 +594,7 @@
         </ul>
 
         <div class="header-btns">
+            <button id="authHeaderBtn" class="btn-modern" onclick="handleCustomerGoogleAuth()">🔑 دخول Google</button>
             <button id="devHeaderBtn" class="btn-modern" onclick="authDeveloper()">⚙️ مبرمج الصفحة</button>
             <a href="orders.html" target="_blank" class="btn-modern" style="background:#0F172A; color:white;">📋 شاشة طلبات المحل ↗</a>
             <button class="btn-modern btn-cart" onclick="openCartModal()">🛒 السلة (<span id="cartCountBadge">0</span>)</button>
@@ -926,10 +927,10 @@
             </div>
 
             <div style="margin-top:12px;">
-                <label style="font-size:13px; font-weight:bold;">📷 اختر صورة من جهازك (موبايل أو كمبيوتر):</label>
-                <input type="file" id="devItemFileInput" accept="image/*" class="search-input" onchange="handleImageUpload(event)" style="padding:10px; cursor:pointer;">
-                <div style="font-size:11.5px; color:var(--text-muted); margin-top:5px;">أو ضع رابط صورة إنترنت:</div>
-                <input type="url" id="devItemImg" class="search-input" placeholder="https://..." style="margin-top:4px;">
+                <label style="font-size:13px; font-weight:bold;">🖼️ رابط صورة الصنف (https://...):</label>
+                <input type="url" id="devItemImg" class="search-input" placeholder="https://images.unsplash.com/..." style="margin-top:4px;">
+                <div style="font-size:11.5px; color:var(--text-muted); margin-top:5px;">للمعاينة المحلية فقط (الحفظ في Firebase يتطلب رابط صورة https):</div>
+                <input type="file" id="devItemFileInput" accept="image/*" class="search-input" onchange="handleImageUpload(event)" style="padding:10px; cursor:pointer; margin-top:4px;">
                 <img id="devImagePreview" style="display:none; max-width: 100%; height: 130px; border-radius: 14px; object-fit: cover; margin-top: 10px; border: 1.5px dashed var(--primary);" alt="معاينة الصورة">
             </div>
 
@@ -938,24 +939,47 @@
         </div>
     </div>
 
-   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script>
-        const SUPABASE_URL = 'https://wxacyhiczywjqkeifjoe.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_vjKBaQMyPYHRrNutKWxwhQ_wA9IsSN6';
-        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    <script type="module">
+        import {
+            auth,
+            db,
+            OperationType,
+            handleFirestoreError,
+            signInWithGoogle,
+            logOut,
+            checkIsAdmin,
+            escapeHtml,
+            safeImageUrl,
+            collection,
+            doc,
+            addDoc,
+            setDoc,
+            updateDoc,
+            deleteDoc,
+            getDocs,
+            onSnapshot,
+            query,
+            where,
+            orderBy,
+            limit,
+            serverTimestamp,
+            onAuthStateChanged,
+            MAX_ITEMS_PER_ORDER,
+            ALLOWED_CATEGORIES,
+            ORDER_STATUS_PENDING,
+            ORDER_STATUS_CANCELLED,
+        } from '/firebase-client.js';
+
         // دالة التمرير صف صف (وحدة وحدة) بمقدار 450 بكسل
         function scrollStep(amount) {
             window.scrollBy({ top: amount, behavior: 'smooth' });
         }
-
-        let uploadedImageBase64 = "";
 
         function handleImageUpload(e) {
             const file = e.target.files[0];
             if (file) {
                 const reader = new FileReader();
                 reader.onload = function(evt) {
-                    uploadedImageBase64 = evt.target.result;
                     const preview = document.getElementById('devImagePreview');
                     preview.src = evt.target.result;
                     preview.style.display = 'block';
@@ -1128,40 +1152,143 @@
             { id: 147, name: "هوت شوكليت غني بالمارشملو", category: "غازية وساخنة", price: 45, desc: "كاكاو بلجيكي ساخن ومكثف بالحليب مزين بحبات المارشملو الذائبة", img: "https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?w=600" }
         ];
 
-        let storedItems = JSON.parse(localStorage.getItem('abu_kayan_items'));
-        if (!storedItems || storedItems.length < 100) {
-            storedItems = completeDatabaseMenu;
-            localStorage.setItem('abu_kayan_items', JSON.stringify(completeDatabaseMenu));
-        }
-
-        let menuData = storedItems;
+        let customMenuItems = [];
+        let hiddenMenuIds = new Set();
+        let menuData = [...completeDatabaseMenu];
         let userCart = [];
         let discountRate = 0;
+        let currentUser = null;
+        let isUserAdmin = false;
         let isDevAuthorized = false;
         let currentMenuCategory = 'الكل';
+        let userOrdersCache = [];
+        let unsubscribeTracker = null;
 
         let currentCustomItem = null;
         let currentAddons = { ketchup: 0, mayo: 0, mustard: 0, cheddar: 0, bbq: 0, jalapeno: 0 };
         const addonPrices = { ketchup: 5, mayo: 5, mustard: 5, cheddar: 15, bbq: 10, jalapeno: 10 };
 
-        window.addEventListener('DOMContentLoaded', () => {
+        function rebuildMenuData() {
+            const visibleBuiltIn = completeDatabaseMenu.filter(item => !hiddenMenuIds.has(String(item.id)));
+            menuData = [...customMenuItems, ...visibleBuiltIn];
             renderFeaturedHome();
             renderFullMenu();
-            updateCartCounter();
-            startLiveTrackerSync();
-            startMenuLiveSync();
+        }
+
+        async function loadMenuFromFirestore() {
+            try {
+                const [customSnap, hiddenSnap] = await Promise.all([
+                    getDocs(query(collection(db, 'menuItems'), where('active', '==', true), limit(100))),
+                    getDocs(query(collection(db, 'menuHidden'), where('hidden', '==', true), limit(100))),
+                ]);
+
+                customMenuItems = customSnap.docs.map(d => {
+                    const data = d.data();
+                    return {
+                        id: d.id,
+                        isCustom: true,
+                        name: String(data.name || ''),
+                        category: String(data.category || ''),
+                        price: Number(data.price) || 0,
+                        desc: String(data.desc || ''),
+                        img: safeImageUrl(data.img),
+                    };
+                });
+                hiddenMenuIds = new Set(hiddenSnap.docs.map(d => String(d.data().itemId || d.id)));
+                rebuildMenuData();
+            } catch (error) {
+                console.warn('Could not load Firestore menu customizations:', error);
+            }
+        }
+
+        function updateAuthHeaderUI() {
+            const btn = document.getElementById('authHeaderBtn');
+            if (!btn) return;
+            if (currentUser) {
+                const shortName = currentUser.displayName ? currentUser.displayName.split(' ')[0] : 'حسابي';
+                btn.innerText = `👤 ${shortName} (خروج)`;
+            } else {
+                btn.innerText = '🔑 دخول Google';
+            }
+        }
+
+        function stopTrackerListener() {
+            if (unsubscribeTracker) {
+                unsubscribeTracker();
+                unsubscribeTracker = null;
+            }
+        }
+
+        function getOrderTimestampMs(ord) {
+            if (ord?.createdAt && typeof ord.createdAt.toMillis === 'function') {
+                return ord.createdAt.toMillis();
+            }
+            return 0;
+        }
+
+        function startTrackerListener() {
+            stopTrackerListener();
+            if (!currentUser) {
+                userOrdersCache = [];
+                renderTrackerBox();
+                return;
+            }
+
+            const ordersPath = 'orders';
+            const q = isUserAdmin
+                ? query(collection(db, ordersPath), orderBy('createdAt', 'desc'), limit(50))
+                : query(collection(db, ordersPath), where('userId', '==', currentUser.uid), limit(20));
+
+            unsubscribeTracker = onSnapshot(
+                q,
+                (snapshot) => {
+                    userOrdersCache = snapshot.docs
+                        .map(d => ({ id: d.id, ...d.data() }))
+                        .sort((a, b) => getOrderTimestampMs(b) - getOrderTimestampMs(a));
+                    renderTrackerBox();
+                },
+                (error) => {
+                    handleFirestoreError(error, OperationType.LIST, ordersPath);
+                },
+            );
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            currentUser = user || null;
+            isUserAdmin = user ? await checkIsAdmin(user) : false;
+            if (!isUserAdmin && isDevAuthorized) {
+                isDevAuthorized = false;
+                document.getElementById('devActiveBanner').style.display = 'none';
+            }
+            updateAuthHeaderUI();
+            renderFeaturedHome();
+            renderFullMenu();
+            if (document.getElementById('trackPage').classList.contains('active')) {
+                startTrackerListener();
+            } else {
+                stopTrackerListener();
+            }
         });
 
-        // مزامنة الأصناف المضافة أو المحذوفة تلقائياً في كل الصفحات
-        function startMenuLiveSync() {
-            window.addEventListener('storage', (e) => {
-                if (e.key === 'abu_kayan_items') {
-                    menuData = JSON.parse(e.newValue) || completeDatabaseMenu;
-                    renderFeaturedHome();
-                    renderFullMenu();
+        async function handleCustomerGoogleAuth() {
+            try {
+                if (currentUser) {
+                    if (confirm('هل تريد تسجيل الخروج من حساب Google؟')) {
+                        await logOut();
+                    }
+                } else {
+                    await signInWithGoogle();
                 }
-            });
+            } catch (error) {
+                console.error(error);
+                alert('تعذر تسجيل الدخول بحساب Google. يُرجى المحاولة مرة أخرى.');
+            }
         }
+
+        renderFeaturedHome();
+        renderFullMenu();
+        updateCartCounter();
+        loadMenuFromFirestore();
 
         function switchPage(page) {
             document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
@@ -1177,6 +1304,10 @@
             } else if (page === 'track') {
                 document.getElementById('trackPage').classList.add('active');
                 document.getElementById('nav-track').classList.add('active');
+                startTrackerListener();
+            }
+            if (page !== 'track') {
+                stopTrackerListener();
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -1218,19 +1349,24 @@
         }
 
         function createFoodCardHTML(item) {
+            const safeId = escapeHtml(String(item.id));
+            const safeName = escapeHtml(item.name);
+            const safeCat = escapeHtml(item.category);
+            const safeDesc = escapeHtml(item.desc);
+            const safeImg = escapeHtml(safeImageUrl(item.img));
             return `
                 <div class="food-card">
-                    ${isDevAuthorized ? `<button class="dev-delete-tag" style="display:block;" onclick="deleteFoodItem(${item.id})">🗑️ حذف</button>` : ''}
-                    <img src="${item.img}" alt="${item.name}" class="food-img" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600'">
+                    ${isDevAuthorized ? `<button class="dev-delete-tag" style="display:block;" data-item-id="${safeId}" onclick="deleteFoodItem(this.dataset.itemId)">🗑️ حذف</button>` : ''}
+                    <img src="${safeImg}" alt="${safeName}" class="food-img" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600'">
                     <div class="food-card-body">
                         <div>
-                            <span class="category-tag">${item.category}</span>
-                            <h3 class="food-name">${item.name}</h3>
-                            <p class="food-desc">${item.desc}</p>
+                            <span class="category-tag">${safeCat}</span>
+                            <h3 class="food-name">${safeName}</h3>
+                            <p class="food-desc">${safeDesc}</p>
                         </div>
                         <div class="food-card-footer">
-                            <span class="food-price">${item.price} ج.م</span>
-                            <button class="btn-customize" onclick="openCustomizeModal(${item.id})">➕ تخصيص وإضافة</button>
+                            <span class="food-price">${Number(item.price) || 0} ج.م</span>
+                            <button class="btn-customize" data-item-id="${safeId}" onclick="openCustomizeModal(this.dataset.itemId)">➕ تخصيص وإضافة</button>
                         </div>
                     </div>
                 </div>
@@ -1254,7 +1390,7 @@
         function filterFoods() { renderFullMenu(); }
 
         function openCustomizeModal(id) {
-            currentCustomItem = menuData.find(i => i.id === id);
+            currentCustomItem = menuData.find(i => String(i.id) === String(id));
             if (!currentCustomItem) return;
 
             currentAddons = { ketchup: 0, mayo: 0, mustard: 0, cheddar: 0, bbq: 0, jalapeno: 0 };
@@ -1296,11 +1432,16 @@
             if (currentAddons.bbq > 0) addonsSummary.push(`${currentAddons.bbq}x باربيكيو`);
             if (currentAddons.jalapeno > 0) addonsSummary.push(`${currentAddons.jalapeno}x هالبينو`);
 
+            if (userCart.length >= MAX_ITEMS_PER_ORDER) {
+                alert(`الحد الأقصى للطلب الواحد هو ${MAX_ITEMS_PER_ORDER} صنفاً.`);
+                return;
+            }
+
             const cartEntry = {
-                id: currentCustomItem.id,
-                name: currentCustomItem.name,
-                price: finalPrice,
-                addonsText: addonsSummary.length > 0 ? `(${addonsSummary.join(' + ')})` : ''
+                id: String(currentCustomItem.id).replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64) || 'item',
+                name: String(currentCustomItem.name).slice(0, 120),
+                price: Math.min(100000, Math.max(0, Number(finalPrice) || 0)),
+                addonsText: (addonsSummary.length > 0 ? `(${addonsSummary.join(' + ')})` : '').slice(0, 200)
             };
 
             userCart.push(cartEntry);
@@ -1324,9 +1465,9 @@
                     listDiv.innerHTML += `
                         <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #eee;">
                             <div>
-                                <div style="font-weight:700;">${item.name}</div>
-                                <div style="font-size:12px; color:var(--text-muted);">${item.addonsText || ''}</div>
-                                <small style="color:var(--primary); font-weight:bold;">${item.price} ج.م</small>
+                                <div style="font-weight:700;">${escapeHtml(item.name)}</div>
+                                <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(item.addonsText || '')}</div>
+                                <small style="color:var(--primary); font-weight:bold;">${Number(item.price) || 0} ج.م</small>
                             </div>
                             <button onclick="removeCartIndex(${idx})" style="border:none; background:none; color:red; cursor:pointer;">إلغاء ✕</button>
                         </div>
@@ -1373,47 +1514,92 @@
             document.getElementById('finalCartAmount').innerText = label;
         }
 
-        async function sendOrderToKitchen() {
-            const name = document.getElementById('orderCustName').value.trim();
-            const phone = document.getElementById('orderCustPhone').value.trim();
-            const address = document.getElementById('orderCustAddress').value.trim();
-            const payType = document.querySelector('input[name="paymentType"]:checked').value;
+        function computeCartAmount() {
+            let sum = userCart.reduce((total, cur) => total + (Number(cur.price) || 0), 0);
+            if (discountRate > 0) sum = sum - (sum * discountRate);
             const isTurbo = document.querySelector('input[name="deliverySpeed"]:checked')?.value === 'turbo';
+            const deliveryExtra = isTurbo ? 25 : 0;
+            const totalAmount = Math.min(1000000, Math.max(0, Math.round(sum + deliveryExtra)));
+            let label = `${totalAmount} ج.م`;
+            if (isTurbo) {
+                label += ' (شامل +25 ج.م توصيل صاروخي VIP 🚀)';
+            } else if (discountRate > 0) {
+                label += ' (شامل الخصم 20%)';
+            }
+            return { totalAmount, isTurbo, label: label.slice(0, 120) };
+        }
 
-            if(!name || !phone) {
-                alert("من فضلك اكتب الاسم ورقم الموبايل!");
+        async function sendOrderToKitchen() {
+            const name = document.getElementById('orderCustName').value.trim().slice(0, 80);
+            const phone = document.getElementById('orderCustPhone').value.trim().slice(0, 20);
+            const address = (document.getElementById('orderCustAddress').value.trim() || 'استلام بالمطعم').slice(0, 200);
+            const payType = document.querySelector('input[name="paymentType"]:checked').value;
+
+            if (!name || !phone) {
+                alert('من فضلك اكتب الاسم ورقم الموبايل!');
                 return;
             }
-            if(userCart.length === 0) {
-                alert("السلة فارغة!");
+            if (!/^[0-9+\-\s]{7,20}$/.test(phone)) {
+                alert('يرجى إدخال رقم هاتف صحيح (7 إلى 20 رقماً).');
+                return;
+            }
+            if (userCart.length === 0) {
+                alert('السلة فارغة!');
+                return;
+            }
+            if (userCart.length > MAX_ITEMS_PER_ORDER) {
+                alert(`الحد الأقصى للطلب الواحد هو ${MAX_ITEMS_PER_ORDER} صنفاً.`);
                 return;
             }
 
+            if (!currentUser) {
+                try {
+                    const cred = await signInWithGoogle();
+                    currentUser = cred.user;
+                    isUserAdmin = await checkIsAdmin(currentUser);
+                    updateAuthHeaderUI();
+                } catch (err) {
+                    console.error(err);
+                    alert('يرجى تسجيل الدخول بحساب Google لإرسال الطلب وتتبع حالته بأمان.');
+                    return;
+                }
+            }
+
+            const { totalAmount, isTurbo, label } = computeCartAmount();
             const orderNo = String(Math.floor(1000 + Math.random() * 9000));
-            const timeText = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-            const paymentMethod = `${payType} - [${isTurbo ? '🚀 صاروخي VIP' : '🛵 عادي'}]`;
-            const amount = document.getElementById('finalCartAmount').innerText;
+            const timeText = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }).slice(0, 40);
+            const paymentMethod = `${payType} - [${isTurbo ? '🚀 صاروخي VIP' : '🛵 عادي'}]`.slice(0, 100);
+            const sanitizedItems = userCart.map(item => ({
+                id: String(item.id).replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64) || 'item',
+                name: String(item.name).slice(0, 120),
+                price: Math.min(100000, Math.max(0, Number(item.price) || 0)),
+                addonsText: String(item.addonsText || '').slice(0, 200),
+            }));
 
-            const { error } = await supabaseClient
-                .from('orders')
-                .insert([{
-                    order_no: orderNo,
-                    time_text: timeText,
-                    customer_name: name,
-                    customer_phone: phone,
-                    customer_address: address || 'استلام بالمطعم',
-                    payment_method: paymentMethod,
-                    amount: amount,
-                    status: 'قيد الانتظار ⏳',
-                    items: [...userCart]
-                }]);
-
-            if (error) {
-                alert('حدث خطأ أثناء إرسال الطلب: ' + error.message);
+            try {
+                await addDoc(collection(db, 'orders'), {
+                    userId: currentUser.uid,
+                    orderNo,
+                    timeText,
+                    customerName: name,
+                    customerPhone: phone,
+                    customerAddress: address,
+                    paymentMethod,
+                    deliverySpeed: isTurbo ? 'turbo' : 'standard',
+                    totalAmount,
+                    amountLabel: label,
+                    status: ORDER_STATUS_PENDING,
+                    items: sanitizedItems,
+                    cancellationFee: 0,
+                    refundAmount: 0,
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp(),
+                });
+            } catch (error) {
+                alert('حدث خطأ أثناء إرسال الطلب.');
+                handleFirestoreError(error, OperationType.CREATE, 'orders');
                 return;
             }
-
-            sessionStorage.setItem('last_customer_order', orderNo);
 
             alert(`ألف هنا وشفا يا ${name}! تم إرسال طلبك برقم #${orderNo}.\n${isTurbo ? '⚡ طلبك مصنف كأولوية قصوى بتوصيل صاروخي VIP!' : ''}\nسننقلك الآن لصفحة متابعة الطلب لايف.`);
             userCart = [];
@@ -1423,48 +1609,97 @@
 
             document.getElementById('trackOrderInput').value = orderNo;
             switchPage('track');
-            await searchTrackOrder();
         }
 
-        async function searchTrackOrder() {
-            const searchNo = document.getElementById('trackOrderInput').value.trim();
-            if (!searchNo) return;
-
-            const { data, error } = await supabaseClient
-                .from('orders')
-                .select('*')
-                .eq('order_no', searchNo)
-                .order('id', { ascending: false })
-                .limit(1);
-
-            if (error || !data || data.length === 0) {
-                document.getElementById('trackDetailsBox').innerHTML = `<p style="text-align:center; color:red; font-weight:bold;">عذراً، لم نجد أي طلب مسجل برقم #${searchNo}</p>`;
+        function renderTrackerBox() {
+            const box = document.getElementById('trackDetailsBox');
+            if (!currentUser) {
                 updateTrackerUI('none');
+                box.innerHTML = `
+                    <div style="text-align:center; padding:12px;">
+                        <p style="color:var(--text-muted); margin-bottom:12px;">سجّل الدخول بحساب Google لعرض وتتبع طلباتك لحظياً بأمان.</p>
+                        <button class="btn-modern btn-cart" onclick="handleCustomerGoogleAuth()">🔑 تسجيل الدخول بحساب Google</button>
+                    </div>
+                `;
                 return;
             }
 
-            const found = data[0];
-            updateTrackerUI(found.status || 'قيد الانتظار');
+            const searchNo = document.getElementById('trackOrderInput').value.trim();
+            let found = null;
+            if (searchNo) {
+                found = userOrdersCache.find(o => String(o.orderNo || '') === searchNo) || null;
+                if (!found) {
+                    updateTrackerUI('none');
+                    box.innerHTML = `<p style="text-align:center; color:red; font-weight:bold;">عذراً، لم نجد أي طلب لك مسجل برقم #${escapeHtml(searchNo)}</p>`;
+                    return;
+                }
+            } else if (userOrdersCache.length > 0) {
+                found = userOrdersCache[0];
+                document.getElementById('trackOrderInput').value = found.orderNo || '';
+            } else {
+                updateTrackerUI('none');
+                box.innerHTML = `<p style="text-align:center; color:var(--text-muted);">لا توجد لديك طلبات مسجلة حالياً.</p>`;
+                return;
+            }
 
-            const deliverySpeedLabel = (found.payment_method || '').includes('صاروخي')
+            updateTrackerUI(found.status || ORDER_STATUS_PENDING);
+
+            const deliverySpeedLabel = (found.deliverySpeed === 'turbo' || (found.paymentMethod || '').includes('صاروخي'))
                 ? '🚀 توصيل صاروخي VIP (أولوية قصوى)'
                 : '🛵 توصيل عادي';
             const itemsList = Array.isArray(found.items) ? found.items : [];
+            const canCancel = found.status === ORDER_STATUS_PENDING;
 
-            document.getElementById('trackDetailsBox').innerHTML = `
+            box.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                    <strong style="color:var(--primary); font-size:16px;">طلب #${found.order_no || found.id}</strong>
-                    <span style="font-size:13px; color:var(--text-muted);">⏰ ${found.time_text || 'الآن'}</span>
+                    <strong style="color:var(--primary); font-size:16px;">طلب #${escapeHtml(found.orderNo || found.id)}</strong>
+                    <span style="font-size:13px; color:var(--text-muted);">⏰ ${escapeHtml(found.timeText || 'الآن')}</span>
                 </div>
-                <div><strong>اسم العميل:</strong> ${found.customer_name || 'عميل'}</div>
+                <div><strong>اسم العميل:</strong> ${escapeHtml(found.customerName || 'عميل')}</div>
                 <div><strong>نوع التوصيل:</strong> <span style="color:#D97706; font-weight:bold;">${deliverySpeedLabel}</span></div>
-                <div><strong>عنوان التوصيل:</strong> ${found.customer_address || 'استلام بالمطعم'}</div>
-                <div><strong>الحالة الحالية:</strong> <span style="font-weight:900; color:var(--primary);">${found.status}</span></div>
+                <div><strong>عنوان التوصيل:</strong> ${escapeHtml(found.customerAddress || 'استلام بالمطعم')}</div>
+                <div><strong>الحساب الإجمالي:</strong> ${escapeHtml(found.amountLabel || `${found.totalAmount || 0} ج.م`)}</div>
+                <div><strong>الحالة الحالية:</strong> <span style="font-weight:900; color:var(--primary);">${escapeHtml(found.status || ORDER_STATUS_PENDING)}</span></div>
                 <div style="margin-top:8px; border-top:1px dashed #CBD5E1; padding-top:6px;">
                     <strong>الأصناف:</strong>
-                    ${itemsList.map(i => `<span style="background:white; border:1px solid #CBD5E1; padding:2px 8px; border-radius:6px; font-size:12px; margin:2px; display:inline-block;">${i.name} ${i.addonsText || ''}</span>`).join('')}
+                    ${itemsList.map(i => `<span style="background:white; border:1px solid #CBD5E1; padding:2px 8px; border-radius:6px; font-size:12px; margin:2px; display:inline-block;">${escapeHtml(i.name)} ${escapeHtml(i.addonsText || '')}</span>`).join('')}
                 </div>
+                ${canCancel ? `
+                    <div style="margin-top:12px; text-align:left;">
+                        <button class="btn-modern" data-order-id="${escapeHtml(found.id)}" onclick="cancelMyOrder(this.dataset.orderId)" style="color:#DC2626; border-color:#FCA5A5;">❌ إلغاء الطلب (خصم 10%)</button>
+                    </div>
+                ` : ''}
             `;
+        }
+
+        function searchTrackOrder() {
+            if (!currentUser) {
+                renderTrackerBox();
+                return;
+            }
+            renderTrackerBox();
+        }
+
+        async function cancelMyOrder(orderId) {
+            const ord = userOrdersCache.find(o => o.id === orderId);
+            if (!ord || ord.status !== ORDER_STATUS_PENDING) return;
+            const total = Number(ord.totalAmount) || 0;
+            const fee = Math.round(total * 0.1);
+            const refund = Math.max(0, total - fee);
+            if (!confirm(`هل تريد إلغاء الطلب #${ord.orderNo}؟ سيتم خصم ${fee} ج.م (10%) واسترداد ${refund} ج.م.`)) {
+                return;
+            }
+            try {
+                await updateDoc(doc(db, 'orders', orderId), {
+                    status: ORDER_STATUS_CANCELLED,
+                    cancellationFee: fee,
+                    refundAmount: refund,
+                    updatedAt: serverTimestamp(),
+                });
+            } catch (error) {
+                alert('تعذر إلغاء الطلب.');
+                handleFirestoreError(error, OperationType.UPDATE, `orders/${orderId}`);
+            }
         }
 
         function updateTrackerUI(status) {
@@ -1472,6 +1707,10 @@
             const nodes = [1, 2, 3, 4].map(n => document.getElementById(`stepNode${n}`));
             nodes.forEach(node => { node.classList.remove('active', 'completed'); });
 
+            if (!status || status === 'none') {
+                line.style.width = '0%';
+                return;
+            }
             if (status.includes('الانتظار')) {
                 line.style.width = '0%';
                 nodes[0].classList.add('active');
@@ -1493,31 +1732,32 @@
             }
         }
 
-        function startLiveTrackerSync() {
-            setInterval(() => {
-                const trackPageActive = document.getElementById('trackPage').classList.contains('active');
-                const currentTracked = document.getElementById('trackOrderInput').value.trim();
-                if (trackPageActive && currentTracked) {
-                    searchTrackOrder();
-                }
-            }, 5000);
-        }
-
-        function authDeveloper() {
-            if (isDevAuthorized) {
+        async function authDeveloper() {
+            if (isDevAuthorized && isUserAdmin) {
                 openModal('devModal');
                 return;
             }
-            const pass = prompt("أدخل كلمة المرور لإدارة وتعديل الأصناف:");
-            if (pass === "01122278442") {
-                isDevAuthorized = true;
-                document.getElementById('devActiveBanner').style.display = 'flex';
-                renderFeaturedHome();
-                renderFullMenu();
-                openModal('devModal');
-            } else if (pass !== null) {
-                alert("كلمة المرور غير صحيحة!");
+            if (!currentUser) {
+                try {
+                    const cred = await signInWithGoogle();
+                    currentUser = cred.user;
+                    isUserAdmin = await checkIsAdmin(currentUser);
+                    updateAuthHeaderUI();
+                } catch (error) {
+                    console.error(error);
+                    alert('تعذر تسجيل الدخول بحساب Google.');
+                    return;
+                }
             }
+            if (!isUserAdmin) {
+                alert('هذا الحساب غير مصرح له بتعديل قائمة الطعام. يُرجى الدخول بحساب مدير المطعم.');
+                return;
+            }
+            isDevAuthorized = true;
+            document.getElementById('devActiveBanner').style.display = 'flex';
+            renderFeaturedHome();
+            renderFullMenu();
+            openModal('devModal');
         }
 
         function lockDevMode() {
@@ -1526,57 +1766,135 @@
             closeModal('devModal');
             renderFeaturedHome();
             renderFullMenu();
-            alert("تم قفل وضع التعديل والحذف بنجاح! الموقع الآن محمي برقم سري وفي وضع العميل 🔒");
+            alert('تم قفل وضع التعديل والحذف بنجاح! الموقع الآن في وضع العميل 🔒');
         }
 
-        // إضافة صنف مع التحديث التلقائي الفوري لكافة الشاشات
-        function saveNewItemFromDev() {
-            const name = document.getElementById('devItemName').value.trim();
-            const category = document.getElementById('devItemCategory').value;
-            const price = parseFloat(document.getElementById('devItemPrice').value);
-            const desc = document.getElementById('devItemDesc').value.trim();
-            const img = uploadedImageBase64 || document.getElementById('devItemImg').value.trim() || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600';
-
-            if (!name || isNaN(price)) {
-                alert("يرجى إدخال اسم الصنف والسعر بدقة!");
+        // إضافة صنف مع الحفظ في Firebase Firestore
+        async function saveNewItemFromDev() {
+            if (!currentUser || !isUserAdmin) {
+                alert('غير مصرح بإضافة أصناف بدون حساب مدير المطعم.');
                 return;
             }
 
-            const newItem = { id: Date.now(), name, category, price, desc, img };
-            menuData.unshift(newItem); // إضافة الصنف في البداية
-            localStorage.setItem('abu_kayan_items', JSON.stringify(menuData));
+            const name = document.getElementById('devItemName').value.trim().slice(0, 120);
+            const category = document.getElementById('devItemCategory').value;
+            const price = parseFloat(document.getElementById('devItemPrice').value);
+            const desc = document.getElementById('devItemDesc').value.trim().slice(0, 300);
+            const rawUrl = document.getElementById('devItemImg').value.trim();
 
-            // تصفير الخانات
-            uploadedImageBase64 = "";
-            document.getElementById('devItemFileInput').value = "";
-            document.getElementById('devImagePreview').style.display = "none";
-            document.getElementById('devItemName').value = "";
-            document.getElementById('devItemPrice').value = "";
-            document.getElementById('devItemDesc').value = "";
-            document.getElementById('devItemImg').value = "";
+            if (!name || isNaN(price) || price < 0 || price > 100000) {
+                alert('يرجى إدخال اسم الصنف وسعر صحيح (0 إلى 100000)!');
+                return;
+            }
+            if (!ALLOWED_CATEGORIES.includes(category)) {
+                alert('القسم المختار غير صالح.');
+                return;
+            }
+            if (rawUrl && !/^https?:\/\/.+/i.test(rawUrl)) {
+                alert('رابط الصورة يجب أن يبدأ بـ http:// أو https://');
+                return;
+            }
+            const img = safeImageUrl(rawUrl);
 
-            alert(`تم حفظ الصنف "${name}" وتحديث القائمة تلقائياً! ✅`);
+            try {
+                const docRef = await addDoc(collection(db, 'menuItems'), {
+                    name,
+                    category,
+                    price,
+                    desc,
+                    img,
+                    active: true,
+                    createdBy: currentUser.uid,
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp(),
+                });
+
+                customMenuItems.unshift({
+                    id: docRef.id,
+                    isCustom: true,
+                    name,
+                    category,
+                    price,
+                    desc,
+                    img,
+                });
+                rebuildMenuData();
+            } catch (error) {
+                alert('حدث خطأ أثناء حفظ الصنف.');
+                handleFirestoreError(error, OperationType.CREATE, 'menuItems');
+                return;
+            }
+
+            document.getElementById('devItemFileInput').value = '';
+            document.getElementById('devImagePreview').style.display = 'none';
+            document.getElementById('devItemName').value = '';
+            document.getElementById('devItemPrice').value = '';
+            document.getElementById('devItemDesc').value = '';
+            document.getElementById('devItemImg').value = '';
+
+            alert(`تم حفظ الصنف "${name}" في Firebase وتحديث القائمة! ✅`);
             closeModal('devModal');
-            
-            // تحديث العرض فورياً
-            renderFeaturedHome();
-            renderFullMenu();
         }
 
-        // حذف صنف مع التحديث الفوري
-        function deleteFoodItem(id) {
-            if (confirm("هل تريد حذف هذا الصنف نهائياً من قائمة طعام المطعم؟")) {
-                menuData = menuData.filter(i => i.id !== id);
-                localStorage.setItem('abu_kayan_items', JSON.stringify(menuData));
-                
-                // تحديث الشاشة تلقائياً
-                renderFeaturedHome();
-                renderFullMenu();
+        // حذف صنف مع الحفظ في Firebase Firestore
+        async function deleteFoodItem(id) {
+            if (!currentUser || !isUserAdmin) {
+                alert('غير مصرح بحذف الأصناف بدون حساب مدير المطعم.');
+                return;
+            }
+            const target = menuData.find(i => String(i.id) === String(id));
+            if (!target) return;
+            if (!confirm('هل تريد حذف هذا الصنف نهائياً من قائمة طعام المطعم؟')) return;
+
+            try {
+                if (target.isCustom) {
+                    await deleteDoc(doc(db, 'menuItems', String(target.id)));
+                    customMenuItems = customMenuItems.filter(i => String(i.id) !== String(target.id));
+                } else {
+                    const idStr = String(target.id);
+                    await setDoc(doc(db, 'menuHidden', idStr), {
+                        itemId: idStr,
+                        hidden: true,
+                        updatedBy: currentUser.uid,
+                        updatedAt: serverTimestamp(),
+                    });
+                    hiddenMenuIds.add(idStr);
+                }
+                rebuildMenuData();
+            } catch (error) {
+                alert('حدث خطأ أثناء حذف الصنف.');
+                handleFirestoreError(error, OperationType.DELETE, target.isCustom ? `menuItems/${target.id}` : `menuHidden/${target.id}`);
             }
         }
 
         function openModal(id) { document.getElementById(id).style.display = 'flex'; }
         function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        Object.assign(window, {
+            scrollStep,
+            handleImageUpload,
+            switchPage,
+            goToMenuCategory,
+            selectMenuCategory,
+            filterFoods,
+            openCustomizeModal,
+            changeAddonQty,
+            confirmAddToCart,
+            openCartModal,
+            removeCartIndex,
+            applyPromoCode,
+            refreshCartTotal,
+            sendOrderToKitchen,
+            searchTrackOrder,
+            cancelMyOrder,
+            authDeveloper,
+            lockDevMode,
+            saveNewItemFromDev,
+            deleteFoodItem,
+            openModal,
+            closeModal,
+            handleCustomerGoogleAuth,
+        });
     </script>
 </body>
 </html>

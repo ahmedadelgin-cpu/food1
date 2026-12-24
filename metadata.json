@@ -1,5 +1,8 @@
 {
   "name": "مطعم أبو كيان | الطعم الأصيل 2026",
   "description": "موقع قائمة طعام وطلبات مطعم أبو كيان مع شاشة متابعة الطلبات ولوحة المطبخ",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

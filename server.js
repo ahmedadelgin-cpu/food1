@@ -17,6 +17,14 @@ app.get(['/orders', '/orders.html'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'orders.html'));
 });
 
+app.get('/firebase-applet-config.json', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'firebase-applet-config.json'));
+});
+
+app.get('/firebase-client.js', (_req, res) => {
+  res.type('application/javascript').sendFile(path.join(__dirname, 'firebase-client.js'));
+});
+
 app.use((_req, res) => {
   res.status(404).sendFile(path.join(__dirname, 'index.html'));
 });

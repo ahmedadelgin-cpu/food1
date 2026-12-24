@@ -1,0 +1,156 @@
+import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+} from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+import {
+  getFirestore,
+  collection,
+  doc,
+  addDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  getDoc,
+  getDocs,
+  getDocFromServer,
+  onSnapshot,
+  query,
+  where,
+  orderBy,
+  limit,
+  serverTimestamp,
+  writeBatch,
+} from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+export const ADMIN_EMAIL = 'ahmed.adelgin@gmail.com';
+export const MAX_ITEMS_PER_ORDER = 25;
+export const ALLOWED_CATEGORIES = [
+  'ساندوتشات برجر ولحوم',
+  'دجاج ومقرمشات',
+  'وجبات ومكس جريل',
+  'بيتزا ومقبلات',
+  'موهيتو ومنعشات',
+  'عصائر وسموذي',
+  'غازية وساخنة',
+];
+export const ORDER_STATUS_PENDING = 'قيد الانتظار ⏳';
+export const ORDER_STATUS_COOKING = 'جاري التحضير في المطبخ 👨‍🍳';
+export const ORDER_STATUS_DELIVERY = 'خرج مع الدليفري 🛵';
+export const ORDER_STATUS_DONE = 'تم التسليم بنجاح ✅';
+export const ORDER_STATUS_CANCELLED = 'ملغي بخصم 10% ❌';
+
+export const OperationType = Object.freeze({
+  CREATE: 'create',
+  UPDATE: 'update',
+  DELETE: 'delete',
+  LIST: 'list',
+  GET: 'get',
+  WRITE: 'write',
+});
+
+const cfg = await fetch('/firebase-applet-config.json').then((res) => {
+  if (!res.ok) throw new Error('Failed to load firebase-applet-config.json');
+  return res.json();
+});
+
+const app = getApps().length ? getApp() : initializeApp(cfg);
+export const auth = getAuth(app);
+export const db = getFirestore(app, cfg.firestoreDatabaseId);
+export const googleProvider = new GoogleAuthProvider();
+
+export function handleFirestoreError(error, operationType, path) {
+  const user = auth.currentUser;
+  const errInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: user?.uid ?? null,
+      email: user?.email ?? null,
+      emailVerified: user?.emailVerified ?? null,
+      isAnonymous: user?.isAnonymous ?? null,
+      tenantId: user?.tenantId ?? null,
+      providerInfo: (user?.providerData || []).map((provider) => ({
+        providerId: provider.providerId,
+        email: provider.email,
+      })),
+    },
+    operationType,
+    path: path ?? null,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+async function testConnection() {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+
+if (typeof window !== 'undefined') {
+  testConnection();
+}
+
+export async function signInWithGoogle() {
+  return signInWithPopup(auth, googleProvider);
+}
+
+export async function logOut() {
+  return signOut(auth);
+}
+
+export async function checkIsAdmin(user) {
+  if (!user || !user.emailVerified) return false;
+  if (typeof user.email === 'string' && user.email.toLowerCase() === ADMIN_EMAIL) {
+    return true;
+  }
+  try {
+    const adminSnap = await getDoc(doc(db, 'admins', user.uid));
+    return adminSnap.exists();
+  } catch {
+    return false;
+  }
+}
+
+export function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+export function safeImageUrl(url, fallback = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600') {
+  const trimmed = String(url ?? '').trim();
+  if (/^https?:\/\/.+/i.test(trimmed) && trimmed.length <= 500) {
+    return trimmed;
+  }
+  return fallback;
+}
+
+export {
+  collection,
+  doc,
+  addDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  query,
+  where,
+  orderBy,
+  limit,
+  serverTimestamp,
+  writeBatch,
+  onAuthStateChanged,
+};

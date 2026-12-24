@@ -1,0 +1,242 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all (Master Gate)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Hardened Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        ('email' in request.auth.token &&
+          request.auth.token.email is string &&
+          request.auth.token.email.lower() == 'ahmed.adelgin@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidOrderStatus(status) {
+      return status is string && status in [
+        'قيد الانتظار ⏳',
+        'جاري التحضير في المطبخ 👨‍🍳',
+        'خرج مع الدليفري 🛵',
+        'تم التسليم بنجاح ✅',
+        'ملغي بخصم 10% ❌'
+      ];
+    }
+
+    function isValidOrderItem(item) {
+      return item is map &&
+        item.keys().hasAll(['id', 'name', 'price', 'addonsText']) &&
+        item.keys().hasOnly(['id', 'name', 'price', 'addonsText']) &&
+        item.id is string && item.id.size() >= 1 && item.id.size() <= 64 && item.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        item.name is string && item.name.size() >= 1 && item.name.size() <= 120 &&
+        item.price is number && item.price >= 0 && item.price <= 100000 &&
+        item.addonsText is string && item.addonsText.size() <= 200;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'userId', 'orderNo', 'timeText', 'customerName', 'customerPhone',
+          'customerAddress', 'paymentMethod', 'deliverySpeed', 'totalAmount',
+          'amountLabel', 'status', 'items', 'cancellationFee', 'refundAmount',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'orderNo', 'timeText', 'customerName', 'customerPhone',
+          'customerAddress', 'paymentMethod', 'deliverySpeed', 'totalAmount',
+          'amountLabel', 'status', 'items', 'cancellationFee', 'refundAmount',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.orderNo is string && data.orderNo.size() >= 1 && data.orderNo.size() <= 12 && data.orderNo.matches('^[0-9]+$') &&
+        data.timeText is string && data.timeText.size() >= 1 && data.timeText.size() <= 40 &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+        data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 20 && data.customerPhone.matches('^[0-9+\\-\\s]+$') &&
+        data.customerAddress is string && data.customerAddress.size() <= 200 &&
+        data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 100 &&
+        data.deliverySpeed is string && data.deliverySpeed in ['standard', 'turbo'] &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 1000000 &&
+        data.amountLabel is string && data.amountLabel.size() >= 1 && data.amountLabel.size() <= 120 &&
+        isValidOrderStatus(data.status) &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 25 && isValidOrderItem(data.items[0]) &&
+        data.cancellationFee is number && data.cancellationFee >= 0 && data.cancellationFee <= 100000 &&
+        data.refundAmount is number && data.refundAmount >= 0 && data.refundAmount <= 1000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function orderImmutableFieldsUnchanged() {
+      return incoming().userId == existing().userId &&
+        incoming().orderNo == existing().orderNo &&
+        incoming().timeText == existing().timeText &&
+        incoming().customerName == existing().customerName &&
+        incoming().customerPhone == existing().customerPhone &&
+        incoming().customerAddress == existing().customerAddress &&
+        incoming().paymentMethod == existing().paymentMethod &&
+        incoming().deliverySpeed == existing().deliverySpeed &&
+        incoming().totalAmount == existing().totalAmount &&
+        incoming().amountLabel == existing().amountLabel &&
+        incoming().items == existing().items &&
+        incoming().createdAt == existing().createdAt;
+    }
+
+    function isValidCancellationMath() {
+      return incoming().cancellationFee >= (existing().totalAmount * 0.1 - 1) &&
+        incoming().cancellationFee <= (existing().totalAmount * 0.1 + 1) &&
+        incoming().refundAmount >= (existing().totalAmount - incoming().cancellationFee - 1) &&
+        incoming().refundAmount <= (existing().totalAmount - incoming().cancellationFee + 1);
+    }
+
+    function isValidMenuCategory(cat) {
+      return cat is string && cat in [
+        'ساندوتشات برجر ولحوم',
+        'دجاج ومقرمشات',
+        'وجبات ومكس جريل',
+        'بيتزا ومقبلات',
+        'موهيتو ومنعشات',
+        'عصائر وسموذي',
+        'غازية وساخنة'
+      ];
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll([
+          'name', 'category', 'price', 'desc', 'img', 'active',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'category', 'price', 'desc', 'img', 'active',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        isValidMenuCategory(data.category) &&
+        data.price is number && data.price >= 0 && data.price <= 100000 &&
+        data.desc is string && data.desc.size() <= 300 &&
+        data.img is string && data.img.size() >= 8 && data.img.size() <= 500 && data.img.matches('^https?://.+') &&
+        data.active is bool &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMenuHidden(data) {
+      return data.keys().hasAll(['itemId', 'hidden', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['itemId', 'hidden', 'updatedBy', 'updatedAt']) &&
+        data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 64 && data.itemId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.hidden is bool &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.updatedAt is timestamp;
+    }
+
+    // ---- /admins/{uid} ----
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // ---- /orders/{orderId} (PII protected) ----
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'قيد الانتظار ⏳' &&
+        incoming().cancellationFee == 0 &&
+        incoming().refundAmount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        orderImmutableFieldsUnchanged() &&
+        incoming().updatedAt == request.time && (
+          // Tier 1 (Admin): update order status & fees (can override terminal state)
+          (isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancellationFee', 'refundAmount', 'updatedAt'])) ||
+          // Tier 2 (Customer Owner): cancel only while pending with enforced 10% fee math
+          (existing().userId == request.auth.uid &&
+            existing().status == 'قيد الانتظار ⏳' &&
+            incoming().status == 'ملغي بخصم 10% ❌' &&
+            isValidCancellationMath() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancellationFee', 'refundAmount', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // ---- /menuItems/{itemId} (Public non-PII catalog) ----
+    match /menuItems/{itemId} {
+      allow get: if isValidId(itemId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(itemId) &&
+        isValidMenuItem(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(itemId) &&
+        isValidMenuItem(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'price', 'desc', 'img', 'active', 'updatedAt']);
+
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // ---- /menuHidden/{itemId} (Public non-PII built-in hidden markers) ----
+    match /menuHidden/{itemId} {
+      allow get: if isValidId(itemId) && (existing().hidden == true || isAdmin());
+      allow list: if existing().hidden == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(itemId) &&
+        isValidMenuHidden(incoming()) &&
+        incoming().itemId == itemId &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(itemId) &&
+        isValidMenuHidden(incoming()) &&
+        incoming().itemId == existing().itemId &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['hidden', 'updatedBy', 'updatedAt']);
+
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+  }
+}

@@ -301,22 +301,18 @@
             <h1 class="login-title">مطعم أبو كيان</h1>
             <p style="color: var(--text-muted); font-size: 13px;">شاشة المطبخ والطلبات</p>
 
-            <form onsubmit="handleLogin(event)">
-                <div class="form-group">
-                    <label>البريد الإلكتروني</label>
-                    <input type="email" id="loginEmail" class="form-control" placeholder="ahmed.adelgin@gmail.com" required>
-                </div>
-                <div class="form-group">
-                    <label>الرقم السري</label>
-                    <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required>
-                </div>
-                <button type="submit" class="login-btn">دخول لشاشة الطلبات ➔</button>
-            </form>
+            <button type="button" id="googleLoginBtn" class="login-btn" onclick="handleGoogleLogin()">
+                🔐 تسجيل الدخول بحساب Google للإدارة
+            </button>
 
-            <div style="background:#FFF3F0; padding:12px; border-radius:12px; margin-top:20px; font-size:13px; color:#991B1B; text-align:right;">
-                <strong>بيانات الدخول:</strong><br>
-                الإيميل: <code>ahmed.adelgin@gmail.com</code><br>
-                الباسورد: <code>01122278442</code>
+            <div id="loginStatusMsg" style="display:none; background:#FFF3F0; padding:12px; border-radius:12px; margin-top:16px; font-size:13px; color:#991B1B; text-align:right; line-height:1.6;"></div>
+
+            <button type="button" id="switchAccountBtn" onclick="logout()" style="display:none; background:#F1F5F9; color:#0F172A; border:1px solid var(--border); width:100%; padding:12px; border-radius:12px; font-size:14px; font-weight:700; cursor:pointer; margin-top:12px;">
+                تسجيل الخروج وتبديل الحساب
+            </button>
+
+            <div style="background:#F8FAFC; padding:12px; border-radius:12px; margin-top:20px; font-size:13px; color:var(--text-muted); text-align:right; border:1px solid var(--border);">
+                مخصص لحساب مدير المطعم المعتمد فقط عبر Firebase Authentication.
             </div>
 
             <div style="margin-top: 20px;">
@@ -389,57 +385,112 @@
         <main class="orders-grid" id="ordersContainer"></main>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script>
-        const SUPABASE_URL = 'https://wxacyhiczywjqkeifjoe.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_vjKBaQMyPYHRrNutKWxwhQ_wA9IsSN6';
-        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    <script type="module">
+        import {
+            auth,
+            db,
+            OperationType,
+            handleFirestoreError,
+            signInWithGoogle,
+            logOut,
+            checkIsAdmin,
+            escapeHtml,
+            collection,
+            doc,
+            updateDoc,
+            onSnapshot,
+            query,
+            orderBy,
+            limit,
+            serverTimestamp,
+            writeBatch,
+            onAuthStateChanged,
+            ORDER_STATUS_PENDING,
+            ORDER_STATUS_COOKING,
+            ORDER_STATUS_DELIVERY,
+            ORDER_STATUS_DONE,
+            ORDER_STATUS_CANCELLED,
+        } from '/firebase-client.js';
 
         let currentFilter = 'الكل';
         let previousOrdersCount = 0;
+        let hasInitialSnapshot = false;
         let ordersCache = [];
-        let liveTimer = null;
+        let unsubscribeOrders = null;
 
-        window.onload = function() {
-            if (sessionStorage.getItem('abu_kayan_logged') === 'true') {
-                showDashboard();
+        function setLoginMessage(msg) {
+            const box = document.getElementById('loginStatusMsg');
+            if (!msg) {
+                box.style.display = 'none';
+                box.innerText = '';
+                return;
             }
-        };
+            box.style.display = 'block';
+            box.innerText = msg;
+        }
 
-        function handleLogin(e) {
-            e.preventDefault();
-            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-            const pass = document.getElementById('loginPassword').value.trim();
-
-            if (
-                (email === "ahmed.adelgin@gmail.com" || email === "ahmed.adelgin@gmil.com") && 
-                pass === "01122278442"
-            ) {
-                sessionStorage.setItem('abu_kayan_logged', 'true');
-                showDashboard();
-            } else {
-                alert("بيانات الدخول غير صحيحة! يرجى إدخال الإيميل والباسورد الصحيحين.");
+        function stopOrdersListener() {
+            if (unsubscribeOrders) {
+                unsubscribeOrders();
+                unsubscribeOrders = null;
             }
         }
+
+        onAuthStateChanged(auth, async (user) => {
+            stopOrdersListener();
+            hasInitialSnapshot = false;
+            previousOrdersCount = 0;
+
+            if (!user) {
+                document.getElementById('dashboardScreen').style.display = 'none';
+                document.getElementById('loginScreen').style.display = 'flex';
+                document.getElementById('switchAccountBtn').style.display = 'none';
+                setLoginMessage('');
+                return;
+            }
+
+            const isAdmin = await checkIsAdmin(user);
+            if (!isAdmin) {
+                document.getElementById('dashboardScreen').style.display = 'none';
+                document.getElementById('loginScreen').style.display = 'flex';
+                document.getElementById('switchAccountBtn').style.display = 'block';
+                setLoginMessage(`تم تسجيل الدخول بحساب (${user.email || 'غير معروف'})، لكن هذا الحساب غير مصرح له بالدخول لشاشة المطبخ.`);
+                return;
+            }
+
+            setLoginMessage('');
+            document.getElementById('switchAccountBtn').style.display = 'none';
+            showDashboard();
+        });
+
+        window.handleGoogleLogin = async function() {
+            try {
+                setLoginMessage('');
+                await signInWithGoogle();
+            } catch (error) {
+                console.error(error);
+                setLoginMessage('تعذر تسجيل الدخول بحساب Google. يُرجى المحاولة مرة أخرى.');
+            }
+        };
 
         function showDashboard() {
             document.getElementById('loginScreen').style.display = 'none';
             document.getElementById('dashboardScreen').style.display = 'block';
-            fetchOrders(false);
-            startLiveListener();
+            startOrdersListener();
         }
 
-        function logout() {
-            sessionStorage.removeItem('abu_kayan_logged');
-            location.reload();
-        }
+        window.logout = async function() {
+            stopOrdersListener();
+            ordersCache = [];
+            await logOut();
+        };
 
-        function filterByTab(type, element) {
+        window.filterByTab = function(type, element) {
             currentFilter = type;
             document.querySelectorAll('.stat-card').forEach(c => c.classList.remove('active-tab'));
             if (element) element.classList.add('active-tab');
             renderOrders();
-        }
+        };
 
         function getStatusClass(status) {
             if (!status || status.includes('الانتظار')) return 'status-pending';
@@ -450,26 +501,34 @@
             return 'status-pending';
         }
 
-        async function fetchOrders(checkSound = true) {
-            const { data, error } = await supabaseClient
-                .from('orders')
-                .select('*')
-                .order('id', { ascending: false });
+        function startOrdersListener() {
+            stopOrdersListener();
+            const ordersPath = 'orders';
+            const liveQuery = query(
+                collection(db, ordersPath),
+                orderBy('createdAt', 'desc'),
+                limit(50),
+            );
 
-            if (error) {
-                console.error('خطأ في جلب الطلبات:', error.message);
-                return;
-            }
-
-            if (checkSound && data.length > previousOrdersCount && previousOrdersCount !== 0) {
-                playChime();
-            }
-            previousOrdersCount = data.length;
-            ordersCache = data || [];
-            renderOrders();
+            unsubscribeOrders = onSnapshot(
+                liveQuery,
+                (snapshot) => {
+                    const docs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+                    if (hasInitialSnapshot && docs.length > previousOrdersCount) {
+                        playChime();
+                    }
+                    hasInitialSnapshot = true;
+                    previousOrdersCount = docs.length;
+                    ordersCache = docs;
+                    renderOrders();
+                },
+                (error) => {
+                    handleFirestoreError(error, OperationType.LIST, ordersPath);
+                },
+            );
         }
 
-        function renderOrders() {
+        window.renderOrders = function() {
             const container = document.getElementById('ordersContainer');
             const orders = ordersCache;
 
@@ -486,22 +545,22 @@
             document.getElementById('statDone').innerText = doneCount;
 
             const totalRev = orders.filter(o => !(o.status || '').includes('ملغي')).reduce((sum, o) => {
-                const num = parseInt(o.amount) || 0;
+                const num = Number(o.totalAmount) || 0;
                 return sum + num;
             }, 0);
-            document.getElementById('statRevenue').innerText = `${totalRev} ج.م`;
+            document.getElementById('statRevenue').innerText = `${Math.round(totalRev)} ج.م`;
 
             let filteredOrders = orders;
             if (currentFilter !== 'الكل') {
-                filteredOrders = orders.filter(o => (o.status || 'قيد الانتظار').includes(currentFilter));
+                filteredOrders = orders.filter(o => (o.status || ORDER_STATUS_PENDING).includes(currentFilter));
             }
 
-            const searchVal = document.getElementById('orderSearchInput')?.value.trim() || '';
+            const searchVal = document.getElementById('orderSearchInput')?.value.trim().toLowerCase() || '';
             if (searchVal) {
                 filteredOrders = filteredOrders.filter(o => {
-                    const orderNum = String(o.order_no || o.id || '');
-                    const phoneNum = String(o.customer_phone || '');
-                    const custName = String(o.customer_name || '');
+                    const orderNum = String(o.orderNo || o.id || '').toLowerCase();
+                    const phoneNum = String(o.customerPhone || '').toLowerCase();
+                    const custName = String(o.customerName || '').toLowerCase();
                     return orderNum.includes(searchVal) || phoneNum.includes(searchVal) || custName.includes(searchVal);
                 });
             }
@@ -515,38 +574,41 @@
             }
 
             container.innerHTML = filteredOrders.map((ord) => {
-                const orderId = ord.order_no || ord.id;
-                const orderPrice = ord.amount || '0 ج.م';
-                const orderPay = ord.payment_method || 'كاش عند الاستلام';
-                const currentStatus = ord.status || 'قيد الانتظار ⏳';
+                const safeId = escapeHtml(ord.id);
+                const orderNo = escapeHtml(ord.orderNo || ord.id);
+                const orderPrice = escapeHtml(ord.amountLabel || `${ord.totalAmount || 0} ج.م`);
+                const orderPay = escapeHtml(ord.paymentMethod || 'كاش عند الاستلام');
+                const currentStatus = ord.status || ORDER_STATUS_PENDING;
                 const statusClass = getStatusClass(currentStatus);
                 const isCancelled = currentStatus.includes('ملغي');
                 const itemsList = Array.isArray(ord.items) ? ord.items : [];
+                const phoneText = escapeHtml(ord.customerPhone || 'بدون هاتف');
+                const phoneHref = encodeURIComponent(String(ord.customerPhone || '').replace(/[^\d+\-]/g, ''));
 
                 return `
                 <div class="order-box" style="${isCancelled ? 'border-color:#FCA5A5; background:#FFF8F8;' : ''}">
                     <div>
                         <div class="order-top">
                             <div>
-                                <span class="order-id">طلب #${orderId}</span>
-                                <span class="order-time">⏰ ${ord.time_text || 'الآن'}</span>
+                                <span class="order-id">طلب #${orderNo}</span>
+                                <span class="order-time">⏰ ${escapeHtml(ord.timeText || 'الآن')}</span>
                             </div>
-                            
-                            <select class="status-select-top ${statusClass}" onchange="updateOrderStatus(${ord.id}, this.value)">
-                                <option value="قيد الانتظار ⏳" ${currentStatus.includes('الانتظار') ? 'selected' : ''}>⏳ قيد الانتظار</option>
-                                <option value="جاري التحضير في المطبخ 👨‍🍳" ${currentStatus.includes('التحضير') ? 'selected' : ''}>👨‍🍳 جاري التحضير في المطبخ</option>
-                                <option value="خرج مع الدليفري 🛵" ${currentStatus.includes('الدليفري') ? 'selected' : ''}>🛵 خرج مع الدليفري</option>
-                                <option value="تم التسليم بنجاح ✅" ${currentStatus.includes('التسليم') ? 'selected' : ''}>✅ تم التسليم بنجاح</option>
-                                <option value="ملغي بخصم 10% ❌" ${isCancelled ? 'selected' : ''}>❌ ملغي (خصم 10%)</option>
+
+                            <select class="status-select-top ${statusClass}" data-order-id="${safeId}" onchange="updateOrderStatus(this.dataset.orderId, this.value)">
+                                <option value="${ORDER_STATUS_PENDING}" ${currentStatus.includes('الانتظار') ? 'selected' : ''}>⏳ قيد الانتظار</option>
+                                <option value="${ORDER_STATUS_COOKING}" ${currentStatus.includes('التحضير') ? 'selected' : ''}>👨‍🍳 جاري التحضير في المطبخ</option>
+                                <option value="${ORDER_STATUS_DELIVERY}" ${currentStatus.includes('الدليفري') ? 'selected' : ''}>🛵 خرج مع الدليفري</option>
+                                <option value="${ORDER_STATUS_DONE}" ${currentStatus.includes('التسليم') ? 'selected' : ''}>✅ تم التسليم بنجاح</option>
+                                <option value="${ORDER_STATUS_CANCELLED}" ${isCancelled ? 'selected' : ''}>❌ ملغي (خصم 10%)</option>
                             </select>
                         </div>
-                        
-                        <div style="font-weight:700; margin-bottom:4px;">👤 ${ord.customer_name || 'عميل'}</div>
+
+                        <div style="font-weight:700; margin-bottom:4px;">👤 ${escapeHtml(ord.customerName || 'عميل')}</div>
                         <div style="font-size:13px; color:var(--text-muted); margin-bottom:4px;">
-                            📞 <a href="tel:${ord.customer_phone || ''}" style="color:var(--primary); text-decoration:none; font-weight:bold;">${ord.customer_phone || 'بدون هاتف'}</a>
+                            📞 <a href="tel:${phoneHref}" style="color:var(--primary); text-decoration:none; font-weight:bold;">${phoneText}</a>
                         </div>
                         <div style="font-size:13px; color:var(--text-muted); margin-bottom:8px;">
-                            📍 ${ord.customer_address || 'استلام داخل المطعم'}
+                            📍 ${escapeHtml(ord.customerAddress || 'استلام داخل المطعم')}
                         </div>
                         <div style="font-size:12.5px; font-weight:bold; color:#1E293B;">
                             💳 الدفع: ${orderPay}
@@ -554,14 +616,14 @@
 
                         ${isCancelled ? `
                             <div style="background:#FEE2E2; border:1px solid #FCA5A5; color:#991B1B; padding:8px 12px; border-radius:10px; margin-top:10px; font-size:12.5px;">
-                                ⚠️ <strong>طلب ملغي من العميل:</strong><br>
-                                رسوم الإلغاء للمطعم (10%): <strong>${ord.cancellation_fee || 0} ج.م</strong><br>
-                                المبلغ المسترد للعميل: <strong>${ord.refund_amount || 0} ج.م</strong>
+                                ⚠️ <strong>طلب ملغي:</strong><br>
+                                رسوم الإلغاء للمطعم (10%): <strong>${Number(ord.cancellationFee || 0).toFixed(0)} ج.م</strong><br>
+                                المبلغ المسترد للعميل: <strong>${Number(ord.refundAmount || 0).toFixed(0)} ج.م</strong>
                             </div>
                         ` : ''}
 
                         <div class="items-badge-container">
-                            ${itemsList.map(i => `<span class="item-pill">1x ${i.name} ${i.addonsText || ''}</span>`).join('')}
+                            ${itemsList.map(i => `<span class="item-pill">1x ${escapeHtml(i.name)} ${escapeHtml(i.addonsText || '')}</span>`).join('')}
                         </div>
                     </div>
 
@@ -572,42 +634,53 @@
                 </div>
                 `;
             }).join('');
-        }
+        };
 
-        async function updateOrderStatus(dbId, newStatus) {
-            const { error } = await supabaseClient
-                .from('orders')
-                .update({ status: newStatus })
-                .eq('id', dbId);
+        window.updateOrderStatus = async function(docId, newStatus) {
+            const ord = ordersCache.find((o) => o.id === docId);
+            if (!ord) return;
 
-            if (error) {
-                alert('حدث خطأ في تحديث الحالة: ' + error.message);
-            } else {
-                fetchOrders(false);
+            const isCancel = newStatus === ORDER_STATUS_CANCELLED;
+            const total = Number(ord.totalAmount) || 0;
+            const cancellationFee = isCancel ? Math.round(total * 0.1) : 0;
+            const refundAmount = isCancel ? Math.max(0, total - cancellationFee) : 0;
+            const path = `orders/${docId}`;
+
+            try {
+                await updateDoc(doc(db, 'orders', docId), {
+                    status: newStatus,
+                    cancellationFee,
+                    refundAmount,
+                    updatedAt: serverTimestamp(),
+                });
+            } catch (error) {
+                alert('حدث خطأ في تحديث الحالة.');
+                handleFirestoreError(error, OperationType.UPDATE, path);
             }
-        }
+        };
 
-        async function clearHistory() {
-            if (confirm("هل أنت متأكد من مسح جميع طلبات اليوم؟")) {
-                const { error } = await supabaseClient
-                    .from('orders')
-                    .delete()
-                    .neq('id', 0);
+        window.clearHistory = async function() {
+            if (ordersCache.length === 0) return;
+            if (!confirm('هل أنت متأكد من مسح جميع الطلبات المعروضة حالياً؟')) return;
 
-                if (error) {
-                    alert('حدث خطأ أثناء المسح: ' + error.message);
-                } else {
-                    fetchOrders(false);
-                }
+            try {
+                const batch = writeBatch(db);
+                ordersCache.forEach((ord) => {
+                    batch.delete(doc(db, 'orders', ord.id));
+                });
+                await batch.commit();
+            } catch (error) {
+                alert('حدث خطأ أثناء المسح.');
+                handleFirestoreError(error, OperationType.DELETE, 'orders');
             }
-        }
+        };
 
         function playChime() {
             try {
                 const ctx = new (window.AudioContext || window.webkitAudioContext)();
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
-                osc.type = "sine";
+                osc.type = 'sine';
                 osc.frequency.setValueAtTime(587.33, ctx.currentTime);
                 osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.3);
                 gain.gain.setValueAtTime(0.3, ctx.currentTime);
@@ -619,13 +692,6 @@
             } catch (e) {
                 console.log(e);
             }
-        }
-
-        function startLiveListener() {
-            if (liveTimer) clearInterval(liveTimer);
-            liveTimer = setInterval(() => {
-                fetchOrders(true);
-            }, 4000);
         }
     </script>
 </body>
