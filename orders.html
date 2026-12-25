@@ -1944,6 +1944,7 @@
             ORDER_STATUS_DONE,
             ORDER_STATUS_CANCELLED,
             calculateCancellationDetails,
+            getRenderableOrderItems,
             DEFAULT_STORE_SETTINGS,
             DEFAULT_PAYMENT_SETTINGS,
             PAYMENT_STATUS_META,
@@ -2097,7 +2098,11 @@
             unsubscribeOrders = onSnapshot(
                 query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(50)),
                 (snapshot) => {
-                    const docs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+                    const docs = snapshot.docs.map((d) => {
+                        const order = d.data();
+                        const items = getRenderableOrderItems(order.items);
+                        return { ...order, id: d.id, items, hasInvalidItems: !Array.isArray(order.items) || items.length !== order.items.length };
+                    });
                     if (hasInitialSnapshot && docs.length > previousOrdersCount) {
                         playChime();
                     }
@@ -2311,7 +2316,7 @@
             }).length;
             const totalItemsCount = ordersCache
                 .filter((o) => !(o.status || '').includes('ملغي'))
-                .reduce((acc, o) => acc + (Array.isArray(o.items) ? o.items.filter((i) => i.id !== 'kitchen-note').length : 0), 0);
+                .reduce((acc, o) => acc + o.items.filter((i) => i.id !== 'kitchen-note').length, 0);
             const totalRevenue = ordersCache
                 .filter((o) => !(o.status || '').includes('ملغي'))
                 .reduce((acc, o) => acc + (Number(o.totalAmount) || 0), 0);
@@ -2354,7 +2359,7 @@
                     const ordNo = String(o.orderNo || o.id || '').toLowerCase();
                     const cust = String(o.customerName || '').toLowerCase();
                     const phone = String(o.customerPhone || '').toLowerCase();
-                    const itemsText = Array.isArray(o.items) ? o.items.map((i) => i.name || '').join(' ').toLowerCase() : '';
+                    const itemsText = o.items.map((i) => i.name).join(' ').toLowerCase();
                     return ordNo.includes(searchVal) || cust.includes(searchVal) || phone.includes(searchVal) || itemsText.includes(searchVal);
                 });
             }
@@ -2370,7 +2375,7 @@
                 const currentStatus = ord.status || ORDER_STATUS_PENDING;
                 const statusClass = getStatusClass(currentStatus);
                 const isTurbo = ord.deliverySpeed === 'turbo' || (ord.paymentMethod || '').includes('صاروخي');
-                const itemsList = Array.isArray(ord.items) ? ord.items : [];
+                const itemsList = ord.items;
                 const foodItems = itemsList.filter((i) => i.id !== 'kitchen-note');
                 const noteItem = itemsList.find((i) => i.id === 'kitchen-note');
                 const previewItems = foodItems.slice(0, 2).map((i) => `${escapeHtml(i.name)}`).join('، ')
@@ -2403,6 +2408,7 @@
                         <td>
                             <div class="items-summary-text">${previewItems || '—'}</div>
                             <div class="items-sub-meta">${foodItems.length} ${foodItems.length === 1 ? 'صنف' : 'أصناف'}${noteItem ? ' · 📝 ملاحظة للمطبخ' : ''}</div>
+                            ${ord.hasInvalidItems ? '<div class="items-sub-meta">⚠️ بعض بيانات الأصناف غير صالحة</div>' : ''}
                         </td>
                         <td class="price-cell">${amountText}</td>
                         <td>
@@ -2452,7 +2458,7 @@
             const ord = ordersCache.find((o) => o.id === docId);
             if (!ord) return;
             document.getElementById('detailsModalTitle').innerText = `تفاصيل الطلب #ORD-${ord.orderNo || ord.id}`;
-            const itemsList = Array.isArray(ord.items) ? ord.items : [];
+            const itemsList = ord.items;
             const foodItems = itemsList.filter((i) => i.id !== 'kitchen-note');
             const noteItem = itemsList.find((i) => i.id === 'kitchen-note');
             const isCancelled = (ord.status || '').includes('ملغي');
@@ -2699,7 +2705,7 @@
             document.getElementById('editOrderPaymentReference').value = String(ord.paymentReference || '');
             document.getElementById('editOrderTotalInput').value = String(Math.round(Number(ord.totalAmount) || 0));
 
-            const rawItems = Array.isArray(ord.items) ? ord.items : [];
+            const rawItems = ord.items;
             editingOrderItems = rawItems.map((i, idx) => ({
                 id: String(i.id || `item-${idx}`).replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64) || `item-${idx}`,
                 name: String(i.name || '').slice(0, 120),
@@ -2831,7 +2837,7 @@
             }
             const headers = ['رقم الطلب', 'الوقت', 'العميل', 'الهاتف', 'العنوان', 'الدفع والتوصيل', 'الأصناف', 'الإجمالي', 'الحالة'];
             const rows = ordersCache.map((o) => {
-                const itemsStr = Array.isArray(o.items) ? o.items.map((i) => `${i.name} ${i.addonsText || ''}`).join(' | ') : '';
+                const itemsStr = o.items.map((i) => `${i.name} ${i.addonsText || ''}`).join(' | ');
                 return [
                     `ORD-${o.orderNo || o.id}`,
                     formatOrderDate(o),

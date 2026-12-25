@@ -693,7 +693,7 @@
 
         .food-name { font-size: 16.5px; font-weight: 800; margin-bottom: 5px; }
         .food-desc { font-size: 12.5px; color: var(--text-muted); margin-bottom: 15px; line-height: 1.5; }
-        
+
         .food-card-footer {
             display: flex;
             justify-content: space-between;
@@ -2034,7 +2034,7 @@
             </div>
 
             <h4 style="font-size:14px; font-weight:800; margin:15px 0 10px; color:#0F172A;">➕ أضف صوصات وإضافات حسب ذوقك:</h4>
-            
+
             <div id="addonsList">
                 <div class="addon-row">
                     <div>
@@ -2419,6 +2419,7 @@
             ORDER_STATUS_PENDING,
             ORDER_STATUS_CANCELLED,
             calculateCancellationDetails,
+            getRenderableOrderItems,
             DEFAULT_STORE_SETTINGS,
             DEFAULT_PAYMENT_SETTINGS,
             PAYMENT_STATUS_META,
@@ -2895,7 +2896,7 @@
         function selectMenuCategory(cat) {
             currentMenuCategory = cat;
             document.querySelectorAll('#menuFilterPills .cat-chip').forEach(c => c.classList.remove('active'));
-            
+
             const allChips = document.querySelectorAll('#menuFilterPills .cat-chip');
             allChips.forEach(chip => {
                 if(chip.innerText.includes(cat) || (cat === 'الكل' && chip.innerText.includes('الكل'))) {
@@ -3013,7 +3014,7 @@
 
         function confirmAddToCart() {
             const finalPrice = calculateCustomTotal();
-            
+
             let addonsSummary = [];
             if (currentAddons.ketchup > 0) addonsSummary.push(`${currentAddons.ketchup}x كاتشب`);
             if (currentAddons.mayo > 0) addonsSummary.push(`${currentAddons.mayo}x مايونيز`);
@@ -4272,7 +4273,7 @@
             const deliverySpeedLabel = (found.deliverySpeed === 'turbo' || (found.paymentMethod || '').includes('صاروخي'))
                 ? '🚀 توصيل صاروخي VIP (أولوية قصوى)'
                 : '🛵 توصيل عادي';
-            const itemsList = Array.isArray(found.items) ? found.items : [];
+            const itemsList = getRenderableOrderItems(found.items);
 
             box.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
