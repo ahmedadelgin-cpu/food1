@@ -138,9 +138,14 @@ export function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
+const SAFE_DATA_IMAGE_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
+
 export function safeImageUrl(url, fallback = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600') {
   const trimmed = String(url ?? '').trim();
   if (/^https?:\/\/.+/i.test(trimmed) && trimmed.length <= 500) {
+    return trimmed;
+  }
+  if (trimmed.length >= 32 && trimmed.length <= 150000 && SAFE_DATA_IMAGE_RE.test(trimmed)) {
     return trimmed;
   }
   return fallback;
@@ -150,6 +155,7 @@ export function safeImageUrl(url, fallback = 'https://images.unsplash.com/photo-
 export function optimizeFoodImageUrl(url, size = 'medium') {
   const safe = safeImageUrl(url, '');
   if (!safe) return '';
+  if (safe.startsWith('data:image/')) return safe;
   const suffix = size === 'small' ? 'small' : 'medium';
   if (/^https:\/\/www\.(themealdb|thecocktaildb)\.com\/images\/media\/.+\.jpg$/i.test(safe)) {
     return `${safe}/${suffix}`;

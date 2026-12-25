@@ -148,7 +148,10 @@ service cloud.firestore {
         isValidMenuCategory(data.category) &&
         data.price is number && data.price >= 0 && data.price <= 100000 &&
         data.desc is string && data.desc.size() <= 300 &&
-        data.img is string && data.img.size() >= 8 && data.img.size() <= 500 && data.img.matches('^https?://.+') &&
+        data.img is string && (
+          (data.img.size() >= 8 && data.img.size() <= 500 && data.img.matches('^https?://.+')) ||
+          (data.img.size() >= 32 && data.img.size() <= 150000 && data.img.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$'))
+        ) &&
         data.active is bool &&
         data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
         data.createdAt is timestamp &&

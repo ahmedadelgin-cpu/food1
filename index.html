@@ -834,13 +834,42 @@
             position: relative;
         }
 
+        .modal-close-bar {
+            position: sticky;
+            top: 0;
+            height: 0;
+            z-index: 30;
+            display: flex;
+            justify-content: flex-end;
+            pointer-events: none;
+        }
+
         .modal-close {
-            position: absolute;
-            top: 20px;
-            left: 20px;
+            pointer-events: auto;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid #FFFFFF;
+            background: rgba(255, 255, 255, 0.96);
+            color: #1C1410;
             cursor: pointer;
-            font-size: 24px;
-            color: var(--text-muted);
+            font-size: 20px;
+            font-weight: 900;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.30);
+            transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease;
+            margin-top: 8px;
+            margin-left: 8px;
+        }
+
+        .modal-close:hover {
+            background: var(--primary);
+            color: #FFFFFF;
+            border-color: var(--primary);
+            transform: scale(1.08);
         }
 
         .addon-row {
@@ -1803,9 +1832,11 @@
     </footer>
 
     <!-- نافذة تخصيص الإضافات بـ + و - -->
-    <div class="modal-overlay" id="customizeModal">
-        <div class="modal-box">
-            <span class="modal-close" onclick="closeModal('customizeModal')">&times;</span>
+    <div class="modal-overlay" id="customizeModal" onclick="if(event.target===this) closeModal('customizeModal')">
+        <div class="modal-box" style="padding-top:16px;">
+            <div class="modal-close-bar">
+                <button type="button" class="modal-close" aria-label="إغلاق نافذة المنتج" title="إغلاق" onclick="closeModal('customizeModal')">✕</button>
+            </div>
             <div style="margin-bottom:15px;">
                 <div style="width:100%; height:200px; border-radius:16px; overflow:hidden; margin-bottom:12px; border:1px solid var(--border); background:var(--primary-soft);">
                     <img id="customItemImg" alt="صورة الصنف" style="width:100%; height:100%; object-fit:cover;" onerror="handleFoodImgError(this)">
@@ -3766,6 +3797,13 @@
 
         function openModal(id) { document.getElementById(id).style.display = 'flex'; }
         function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const cm = document.getElementById('customizeModal');
+                if (cm && cm.style.display === 'flex') closeModal('customizeModal');
+            }
+        });
 
         Object.assign(window, {
             scrollStep,

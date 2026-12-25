@@ -211,9 +211,9 @@
         "img": {
           "type": "string",
           "minLength": 8,
-          "maxLength": 500,
-          "pattern": "^https?://.+",
-          "description": "External HTTPS/HTTP image URL (no base64 blobs)."
+          "maxLength": 150000,
+          "pattern": "^(https?://.+|data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+)$",
+          "description": "External HTTPS/HTTP image URL (<= 500 chars) or compressed raster image data URI (jpeg/jpg/png/webp, <= 150000 chars) uploaded by admin."
         },
         "active": {
           "type": "boolean",

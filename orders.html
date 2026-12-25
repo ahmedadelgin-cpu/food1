@@ -818,15 +818,80 @@
         }
 
         .modal-close {
-            background: #F4EFEA;
-            border: none;
-            width: 34px;
-            height: 34px;
-            border-radius: 10px;
+            background: #FFFFFF;
+            border: 1.5px solid #DCCFC4;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
             cursor: pointer;
-            font-size: 16px;
+            font-size: 18px;
             font-weight: 900;
+            line-height: 1;
             color: var(--text-dark);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 10px rgba(28, 20, 16, 0.1);
+            transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+        }
+
+        .modal-close:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #FFFFFF;
+            transform: scale(1.06);
+        }
+
+        .upload-img-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 9px;
+        }
+
+        .btn-upload-device {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--primary-soft);
+            color: var(--primary-dark);
+            border: 1.5px dashed var(--primary);
+            border-radius: 10px;
+            padding: 9px 14px;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: background 0.16s ease, color 0.16s ease;
+        }
+
+        .btn-upload-device:hover {
+            background: var(--primary);
+            color: #FFFFFF;
+            border-style: solid;
+        }
+
+        .btn-clear-upload {
+            background: #FEF2F2;
+            color: #DC2626;
+            border: 1px solid #FECACA;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .img-upload-status {
+            font-size: 12px;
+            font-weight: 700;
+            color: #047857;
+            margin: 4px 0 6px;
+        }
+
+        .img-preview-box.drag-over {
+            border-color: var(--primary);
+            background: var(--primary-soft);
         }
 
         .form-field {
@@ -1552,11 +1617,20 @@
             </div>
 
             <div class="form-field">
-                <label>رابط الصورة (https://)</label>
-                <input type="url" id="prodImgInput" maxlength="500" placeholder="https://..." oninput="updateProductImgPreview()">
-                <div class="img-preview-box">
+                <label>صورة المنتج (اختر من جهازك أو أدخل رابطاً)</label>
+                <div class="upload-img-toolbar">
+                    <label for="prodImgFileInput" class="btn-upload-device">📁 اختيار صورة من الجهاز</label>
+                    <input type="file" id="prodImgFileInput" accept="image/jpeg,image/png,image/webp,image/*" style="display:none;" onchange="handleProductImageFile(this)">
+                    <button type="button" id="prodImgClearUploadBtn" class="btn-clear-upload" style="display:none;" onclick="clearUploadedProductImage()">✕ إزالة الصورة المرفوعة</button>
+                </div>
+                <div id="prodImgUploadStatus" class="img-upload-status" style="display:none;"></div>
+                <input type="url" id="prodImgInput" maxlength="500" placeholder="أو الصق رابط صورة مباشر (https://...)" oninput="onProductImgUrlInput()">
+                <div class="img-preview-box" id="prodImgDropZone"
+                     ondragover="event.preventDefault(); this.classList.add('drag-over');"
+                     ondragleave="this.classList.remove('drag-over');"
+                     ondrop="handleProductImgDrop(event)">
                     <img id="prodImgPreview" alt="معاينة الصورة" style="display:none;" onerror="handleAdminImgError(this)">
-                    <span id="prodImgPlaceholder" style="color:var(--text-muted); font-size:13px; font-weight:700;">أدخل رابط الصورة للمعاينة الفورية</span>
+                    <span id="prodImgPlaceholder" style="color:var(--text-muted); font-size:13px; font-weight:700;">اختر صورة من جهازك أو اسحبها هنا أو أدخل رابطاً</span>
                 </div>
             </div>
 
@@ -2604,15 +2678,138 @@
             updateProductsLoadMoreUI();
         }
 
+        let pendingUploadedImgDataUrl = '';
+        const MAX_DATA_URL_CHARS = 148000;
+
+        function setUploadStatus(msg, isError = false) {
+            const el = document.getElementById('prodImgUploadStatus');
+            const clrBtn = document.getElementById('prodImgClearUploadBtn');
+            if (el) {
+                if (msg) {
+                    el.innerText = msg;
+                    el.style.color = isError ? '#DC2626' : '#047857';
+                    el.style.display = 'block';
+                } else {
+                    el.innerText = '';
+                    el.style.display = 'none';
+                }
+            }
+            if (clrBtn) {
+                clrBtn.style.display = pendingUploadedImgDataUrl ? 'inline-flex' : 'none';
+            }
+        }
+
+        function compressImageFileToDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('تعذر قراءة ملف الصورة.'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('ملف الصورة غير صالح.'));
+                    img.onload = () => {
+                        const attempts = [
+                            { maxSide: 640, quality: 0.78 },
+                            { maxSide: 520, quality: 0.66 },
+                            { maxSide: 420, quality: 0.56 },
+                            { maxSide: 340, quality: 0.48 },
+                        ];
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        const mimeCandidates = ['image/webp', 'image/jpeg'];
+
+                        for (const att of attempts) {
+                            const scale = Math.min(1, att.maxSide / Math.max(img.width, img.height));
+                            const w = Math.max(1, Math.round(img.width * scale));
+                            const h = Math.max(1, Math.round(img.height * scale));
+                            canvas.width = w;
+                            canvas.height = h;
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.fillRect(0, 0, w, h);
+                            ctx.drawImage(img, 0, 0, w, h);
+
+                            for (const mime of mimeCandidates) {
+                                const out = canvas.toDataURL(mime, att.quality);
+                                if (out && out.startsWith(`data:${mime};base64,`) && out.length <= MAX_DATA_URL_CHARS) {
+                                    resolve(out);
+                                    return;
+                                }
+                            }
+                        }
+                        reject(new Error('حجم الصورة كبير جداً بعد الضغط، يرجى اختيار صورة أصغر.'));
+                    };
+                    img.src = String(reader.result || '');
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function processSelectedProductImageFile(file) {
+            if (!file) return;
+            if (!file.type || !file.type.startsWith('image/')) {
+                setUploadStatus('يرجى اختيار ملف صورة صالح (JPG / PNG / WebP).', true);
+                return;
+            }
+            if (file.size > 15 * 1024 * 1024) {
+                setUploadStatus('حجم الصورة يجب ألا يتجاوز 15 ميجابايت.', true);
+                return;
+            }
+            setUploadStatus('جاري تجهيز وضغط الصورة...', false);
+            try {
+                const dataUrl = await compressImageFileToDataUrl(file);
+                pendingUploadedImgDataUrl = dataUrl;
+                const urlInput = document.getElementById('prodImgInput');
+                if (urlInput) urlInput.value = '';
+                const approxKb = Math.max(1, Math.round((dataUrl.length * 0.75) / 1024));
+                setUploadStatus(`تم تجهيز الصورة من جهازك (${approxKb} كيلوبايت) ✅`, false);
+                updateProductImgPreview();
+            } catch (err) {
+                pendingUploadedImgDataUrl = '';
+                setUploadStatus(err?.message || 'تعذر تجهيز الصورة.', true);
+                updateProductImgPreview();
+            }
+        }
+
+        function handleProductImageFile(inputEl) {
+            const file = inputEl?.files?.[0];
+            processSelectedProductImageFile(file);
+        }
+
+        function handleProductImgDrop(event) {
+            event.preventDefault();
+            event.currentTarget?.classList.remove('drag-over');
+            const file = event.dataTransfer?.files?.[0];
+            if (file) processSelectedProductImageFile(file);
+        }
+
+        function clearUploadedProductImage() {
+            pendingUploadedImgDataUrl = '';
+            const fileInput = document.getElementById('prodImgFileInput');
+            if (fileInput) fileInput.value = '';
+            setUploadStatus('', false);
+            updateProductImgPreview();
+        }
+
+        function onProductImgUrlInput() {
+            if (pendingUploadedImgDataUrl && document.getElementById('prodImgInput').value.trim()) {
+                pendingUploadedImgDataUrl = '';
+                const fileInput = document.getElementById('prodImgFileInput');
+                if (fileInput) fileInput.value = '';
+                setUploadStatus('', false);
+            }
+            updateProductImgPreview();
+        }
+
         function updateProductImgPreview() {
             const url = (document.getElementById('prodImgInput').value || '').trim();
             const cat = document.getElementById('prodCategoryInput').value;
             const img = document.getElementById('prodImgPreview');
             const ph = document.getElementById('prodImgPlaceholder');
-            if (/^https?:\/\/.+/i.test(url)) {
+            const srcToShow = pendingUploadedImgDataUrl || url;
+            if (safeImageUrl(srcToShow, '')) {
                 img.dataset.cat = cat;
+                delete img.dataset.retriedFull;
                 img.onerror = function() { handleAdminImgError(this); };
-                img.src = url;
+                img.src = safeImageUrl(srcToShow, '');
                 img.style.display = 'block';
                 ph.style.display = 'none';
             } else {
@@ -2632,6 +2829,10 @@
         function openAddProductModal() {
             if (!ensureProductEditMode()) return;
             editingProductId = null;
+            pendingUploadedImgDataUrl = '';
+            const fileInput = document.getElementById('prodImgFileInput');
+            if (fileInput) fileInput.value = '';
+            setUploadStatus('', false);
             document.getElementById('productModalTitle').innerText = 'إضافة منتج جديد للمنيو';
             document.getElementById('prodSaveBtn').innerText = 'إضافة وحفظ المنتج';
             document.getElementById('prodNameInput').value = '';
@@ -2648,13 +2849,25 @@
             const target = mergedCatalog.find((i) => String(i.id) === String(itemId));
             if (!target) return;
             editingProductId = String(target.id);
+            const fileInput = document.getElementById('prodImgFileInput');
+            if (fileInput) fileInput.value = '';
             document.getElementById('productModalTitle').innerText = `تعديل المنتج: ${target.name}`;
             document.getElementById('prodSaveBtn').innerText = 'حفظ التعديلات';
             document.getElementById('prodNameInput').value = target.name || '';
             document.getElementById('prodCategoryInput').value = ALLOWED_CATEGORIES.includes(target.category) ? target.category : ALLOWED_CATEGORIES[0];
             document.getElementById('prodPriceInput').value = Number(target.price) || 0;
             document.getElementById('prodDescInput').value = target.desc || '';
-            document.getElementById('prodImgInput').value = target.img || '';
+            const existingImg = String(target.img || '');
+            if (existingImg.startsWith('data:image/')) {
+                pendingUploadedImgDataUrl = existingImg;
+                document.getElementById('prodImgInput').value = '';
+                const approxKb = Math.max(1, Math.round((existingImg.length * 0.75) / 1024));
+                setUploadStatus(`الصورة الحالية مرفوعة من الجهاز (${approxKb} كيلوبايت)`, false);
+            } else {
+                pendingUploadedImgDataUrl = '';
+                document.getElementById('prodImgInput').value = existingImg;
+                setUploadStatus('', false);
+            }
             updateProductImgPreview();
             openModal('productModal');
         }
@@ -2680,11 +2893,18 @@
                 alert('القسم المختار غير صالح.');
                 return;
             }
-            if (!rawUrl || !/^https?:\/\/.+/i.test(rawUrl) || rawUrl.length > 500) {
-                alert('يرجى إدخال رابط صورة صحيح يبدأ بـ https:// أو http://');
+
+            let img = '';
+            if (pendingUploadedImgDataUrl) {
+                img = safeImageUrl(pendingUploadedImgDataUrl, '');
+            } else if (rawUrl && /^https?:\/\/.+/i.test(rawUrl) && rawUrl.length <= 500) {
+                img = rawUrl;
+            }
+
+            if (!img) {
+                alert('يرجى اختيار صورة من الجهاز أو إدخال رابط صورة صحيح يبدأ بـ https:// أو http://');
                 return;
             }
-            const img = rawUrl;
 
             try {
                 if (!editingProductId) {
@@ -3062,6 +3282,10 @@
             renderProductsGrid,
             loadMoreAdminProducts,
             updateProductImgPreview,
+            onProductImgUrlInput,
+            handleProductImageFile,
+            handleProductImgDrop,
+            clearUploadedProductImage,
             openAddProductModal,
             openEditProductModal,
             saveProductForm,
