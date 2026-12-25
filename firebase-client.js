@@ -44,6 +44,16 @@ export const ORDER_STATUS_CANCELLED = 'ملغي ❌';
 export const DELIVERY_FEE_STANDARD_CANCEL = 20;
 export const DELIVERY_FEE_TURBO_CANCEL = 25;
 
+// Older orders may contain malformed entries. Keep their usable items for display and repair.
+export function getRenderableOrderItems(items) {
+  if (!Array.isArray(items)) return [];
+  return items.filter((item) => item !== null && typeof item === 'object' &&
+    typeof item.id === 'string' && item.id.length > 0 &&
+    typeof item.name === 'string' && item.name.length > 0 &&
+    Number.isFinite(item.price) && item.price >= 0 && item.price <= 100000 &&
+    typeof item.addonsText === 'string');
+}
+
 export function isPickupOrDineIn(order) {
   const addr = String(order?.customerAddress || '').trim();
   const pm = String(order?.paymentMethod || '').trim();

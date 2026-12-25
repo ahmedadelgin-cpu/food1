@@ -4,7 +4,13 @@
 1. **Default Deny**: Any unmatched path (including `/test/connection`) denies all reads and writes.
 2. **Order Ownership & PII Isolation**: An order document in `/orders/{orderId}` stores PII (`customerName`, `customerPhone`, `customerAddress`). Only the verified creator (`userId == request.auth.uid`) or an authorized verified admin (`isAdmin()`) may `get` or `list` an order.
 3. **Admin Authorization**: Admin privileges require `request.auth.token.email_verified == true` AND either the bootstrapped email `ahmed.adelgin@gmail.com` or an existing `/admins/{uid}` document. Client writes to `/admins` are strictly forbidden.
-4. **Order Creation Integrity**: Creating an order requires a verified user, matching `userId == request.auth.uid`, initial status `'قيد الانتظار ⏳'`, zero initial cancellation/refund fees, bounded `items` (1..25) with first-element schema check, exact allowed keys (no shadow fields), and server timestamps (`request.time`).
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4ac7cd447a6f1897b4902b5b87447686c54353af0d25c43ab0348b07815f09eb -->
+
+4. **Order Creation Integrity**: Creating an order requires a verified user, matching `userId == request.auth.uid`, initial status `'قيد الانتظار ⏳'`, zero initial cancellation/refund fees, bounded `items` (1..25) with a first-element schema check, exact allowed keys (no shadow fields), and server timestamps (`request.time`). Firestore rules cannot validate every member of a list, so the client sanitizes items before writing and the admin and tracking UIs filter malformed stored items so one bad record can’t break rendering.
+
+<!-- /coderabbit-ai-generated:v1 -->
 5. **Action-Based Order Updates & Terminal Locking**:
    - Customers may only transition their own order from `'قيد الانتظار ⏳'` to `'ملغي بخصم 10% ❌'`, touching only `['status', 'cancellationFee', 'refundAmount', 'updatedAt']`.
    - Admins may update `['status', 'cancellationFee', 'refundAmount', 'updatedAt']` while keeping all immutable fields intact.
