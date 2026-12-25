@@ -206,6 +206,41 @@ export const DEFAULT_STORE_SETTINGS = Object.freeze({
   tiktokUrl: '',
 });
 
+export const DEFAULT_PAYMENT_SETTINGS = Object.freeze({
+  codEnabled: true,
+  instapayEnabled: true,
+  instapayHandle: '',
+  instapayLink: '',
+  instapayQrImg: '',
+  walletsEnabled: true,
+  vodafoneCash: '',
+  orangeCash: '',
+  etisalatCash: '',
+  wePay: '',
+  walletQrImg: '',
+  cardOnlineEnabled: false,
+  cardGatewayLabel: 'فيزا / ماستركارد / ميزة / Apple Pay',
+  cardPaymentLink: '',
+  fawryEnabled: false,
+  fawryCode: '',
+  fawryLink: '',
+  bnplEnabled: false,
+  bnplLabel: 'تقسيط (ValU / Sympl / Tabby / Tamara)',
+  bnplLink: '',
+  bankEnabled: false,
+  bankName: '',
+  bankAccountHolder: '',
+  bankIban: '',
+  paymentNote: 'بعد إتمام التحويل يرجى كتابة رقم العملية أو إرفاق صورة الإيصال ليتم تأكيد طلبك سريعاً.',
+});
+
+export const PAYMENT_STATUS_META = Object.freeze({
+  cod: { label: 'دفع عند الاستلام', color: '#475569', bg: '#F1F5F9' },
+  pending_review: { label: 'بانتظار مراجعة التحويل', color: '#B45309', bg: '#FEF3C7' },
+  paid: { label: 'مدفوع ومؤكد', color: '#047857', bg: '#ECFDF5' },
+  rejected: { label: 'الإيصال مرفوض', color: '#DC2626', bg: '#FEF2F2' },
+});
+
 export const DEFAULT_PROMO_CODES = Object.freeze([]);
 
 export {

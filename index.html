@@ -11,10 +11,11 @@
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
     <link rel="dns-prefetch" href="https://www.themealdb.com">
     <link rel="dns-prefetch" href="https://www.thecocktaildb.com">
-    <link rel="modulepreload" href="/firebase-client.js">
+    <link rel="modulepreload" href="/firebase-client.js?v=20261225">
     <link rel="modulepreload" href="/catalog-data.js">
     <link rel="modulepreload" href="/geo-data.js">
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
     <style>
         :root {
             --primary: #C8321A;
@@ -1170,6 +1171,192 @@
         }
         .promo-apply-btn:hover { background: var(--primary); }
 
+        /* Electronic Payment Methods & QR Checkout */
+        .pay-methods-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .pay-method-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            text-align: center;
+            padding: 10px 8px;
+            border: 1.5px solid #E2D5C9;
+            border-radius: 12px;
+            background: #FFFFFF;
+            color: #1C1410;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: border-color 0.16s, background 0.16s, box-shadow 0.16s;
+        }
+        .pay-method-btn .pm-icon { font-size: 19px; line-height: 1.1; }
+        .pay-method-btn:hover { border-color: var(--primary); background: #FFF8F3; }
+        .pay-method-btn.active {
+            border-color: var(--primary);
+            background: var(--primary-soft);
+            color: var(--primary-deep);
+            box-shadow: 0 0 0 3px rgba(200, 50, 26, 0.12);
+        }
+        .pay-details-card {
+            margin-top: 10px;
+            padding: 13px;
+            border: 1.5px solid #E8C7B6;
+            border-radius: 14px;
+            background: #FFF9F5;
+        }
+        .pay-amount-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 11px;
+            border-radius: 10px;
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            margin-bottom: 10px;
+            font-size: 12.5px;
+            font-weight: 800;
+        }
+        .pay-amount-val { color: var(--primary); font-size: 15px; font-weight: 900; }
+        .pay-qr-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 12px;
+            background: #FFFFFF;
+            border: 1px solid #E8DDD3;
+            text-align: center;
+        }
+        .pay-qr-wrap img, .pay-qr-svg svg {
+            width: 168px;
+            height: 168px;
+            max-width: 100%;
+            border-radius: 10px;
+            border: 1px solid #EEDFD3;
+            display: block;
+            background: #FFFFFF;
+        }
+        .pay-qr-caption {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+        .pay-copy-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #FFFFFF;
+            border: 1px solid #E2D5C9;
+            border-radius: 9px;
+            padding: 7px 10px;
+            margin-bottom: 7px;
+            font-size: 12.5px;
+        }
+        .pay-copy-val {
+            font-weight: 900;
+            color: #1C1410;
+            direction: ltr;
+            word-break: break-all;
+            text-align: left;
+            flex: 1;
+        }
+        .pay-copy-btn {
+            border: none;
+            background: #1C1410;
+            color: #FFFFFF;
+            border-radius: 7px;
+            padding: 5px 10px;
+            font-size: 11.5px;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .pay-copy-btn:hover { background: var(--primary); }
+        .pay-external-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #D93A1E 0%, #9E2411 100%);
+            color: #FFFFFF;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 900;
+            margin: 6px 0 8px;
+        }
+        .wallet-chips-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .wallet-chip-btn {
+            border: 1px solid #E2D5C9;
+            background: #FFFFFF;
+            color: #1C1410;
+            border-radius: 999px;
+            padding: 5px 11px;
+            font-size: 11.8px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .wallet-chip-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #FFFFFF;
+        }
+        .pay-proof-box {
+            margin-top: 9px;
+            padding-top: 9px;
+            border-top: 1px dashed #DFC4B6;
+        }
+        .pay-receipt-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #FFFFFF;
+            color: var(--primary-deep);
+            border: 1.5px dashed var(--primary);
+            border-radius: 9px;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+        .pay-receipt-btn:hover { background: var(--primary-soft); }
+        .pay-receipt-preview {
+            margin-top: 7px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #FFFFFF;
+            border: 1px solid #E2D5C9;
+            border-radius: 9px;
+            padding: 6px;
+        }
+        .pay-receipt-preview img {
+            width: 52px;
+            height: 52px;
+            object-fit: cover;
+            border-radius: 7px;
+            border: 1px solid var(--border);
+        }
+
         /* Phone group with crisp SVG flag dial-code selector */
         .phone-group {
             display: flex;
@@ -2110,24 +2297,21 @@
                     </div>
                 </div>
 
-                <!-- تفاصيل خاصة بالمطعم: نوع الطلب وطريقة الدفع -->
-                <div class="addr-grid-2">
-                    <div class="drawer-field">
-                        <label class="drawer-label" for="orderTypeSelect">نوع الطلب</label>
-                        <select id="orderTypeSelect" class="drawer-select" onchange="handleOrderTypeChange()">
-                            <option value="توصيل دليفري" selected>🛵 توصيل دليفري</option>
-                            <option value="استلام من الفرع">🛍️ استلام من الفرع</option>
-                            <option value="تناول في الصالة">🍽️ تناول في الصالة</option>
-                        </select>
-                    </div>
-                    <div class="drawer-field">
-                        <label class="drawer-label" for="paymentTypeSelect">طريقة الدفع</label>
-                        <select id="paymentTypeSelect" class="drawer-select">
-                            <option value="كاش عند الاستلام" selected>الدفع عند الاستلام (كاش)</option>
-                            <option value="انستاباي / محفظة إلكترونية">انستاباي / محفظة إلكترونية</option>
-                            <option value="فيزا / كارت عند الاستلام">فيزا / كارت عند الاستلام</option>
-                        </select>
-                    </div>
+                <!-- تفاصيل خاصة بالمطعم: نوع الطلب -->
+                <div class="drawer-field">
+                    <label class="drawer-label" for="orderTypeSelect">نوع الطلب</label>
+                    <select id="orderTypeSelect" class="drawer-select" onchange="handleOrderTypeChange()">
+                        <option value="توصيل دليفري" selected>🛵 توصيل دليفري</option>
+                        <option value="استلام من الفرع">🛍️ استلام من الفرع</option>
+                        <option value="تناول في الصالة">🍽️ تناول في الصالة</option>
+                    </select>
+                </div>
+
+                <!-- طرق الدفع الإلكتروني الكاملة + QR Code -->
+                <div class="drawer-field">
+                    <label class="drawer-label"><span>💳 طريقة الدفع</span></label>
+                    <div id="paymentMethodsGrid" class="pay-methods-grid"></div>
+                    <div id="paymentDetailsPanel" style="display:none;"></div>
                 </div>
 
                 <!-- سرعة التوصيل (تظهر عند اختيار دليفري فقط) -->
@@ -2236,10 +2420,13 @@
             ORDER_STATUS_CANCELLED,
             calculateCancellationDetails,
             DEFAULT_STORE_SETTINGS,
+            DEFAULT_PAYMENT_SETTINGS,
+            PAYMENT_STATUS_META,
             DEFAULT_PROMO_CODES,
             buildWhatsappUrl,
             buildTelHref,
-        } from '/firebase-client.js';
+            safeExternalUrl,
+        } from '/firebase-client.js?v=20261225';
         import {
             BASE_MENU_ITEMS,
             getFoodFallbackImage,
@@ -2433,6 +2620,22 @@
                 },
                 (error) => {
                     console.warn('Could not sync promoCodes:', error);
+                },
+            );
+
+            // مزامنة إعدادات الدفع الإلكتروني ورموز الـ QR لحظياً
+            onSnapshot(
+                doc(db, 'paymentSettings', 'main'),
+                (snap) => {
+                    livePaymentSettings = snap.exists()
+                        ? { ...DEFAULT_PAYMENT_SETTINGS, ...snap.data() }
+                        : { ...DEFAULT_PAYMENT_SETTINGS };
+                    renderPaymentMethodsUI();
+                },
+                (error) => {
+                    console.warn('Could not sync paymentSettings:', error);
+                    livePaymentSettings = { ...DEFAULT_PAYMENT_SETTINGS };
+                    renderPaymentMethodsUI();
                 },
             );
         }
@@ -3506,7 +3709,352 @@
 
             const floatTotal = document.getElementById('floatingCartTotal');
             if (floatTotal) floatTotal.innerText = `${info.totalAmount} ج.م`;
+
+            const payAmtEl = document.getElementById('payPanelTotalVal');
+            if (payAmtEl) payAmtEl.innerText = `${info.totalAmount} ج.م`;
+            const payCopyBtn = document.getElementById('payCopyAmountBtn');
+            if (payCopyBtn) payCopyBtn.dataset.copy = String(info.totalAmount);
         }
+
+        /* ===== نظام الدفع الإلكتروني الكامل + QR Code ===== */
+        let livePaymentSettings = { ...DEFAULT_PAYMENT_SETTINGS };
+        let selectedPaymentKey = 'cod';
+        let selectedWalletKey = 'vodafoneCash';
+        let pendingReceiptDataUrl = '';
+        let paymentRefDraft = '';
+
+        function getAvailablePaymentMethods() {
+            const p = livePaymentSettings || DEFAULT_PAYMENT_SETTINGS;
+            const methods = [];
+            if (p.codEnabled !== false) {
+                methods.push({ key: 'cod', icon: '💵', label: 'كاش عند الاستلام', short: 'كاش عند الاستلام' });
+            }
+            if (p.instapayEnabled !== false) {
+                methods.push({ key: 'instapay', icon: '⚡', label: 'إنستا باي (InstaPay)', short: 'إنستا باي InstaPay' });
+            }
+            if (p.walletsEnabled !== false) {
+                methods.push({ key: 'wallet', icon: '📱', label: 'محافظ إلكترونية', short: 'محفظة إلكترونية' });
+            }
+            if (p.cardOnlineEnabled) {
+                methods.push({ key: 'card', icon: '💳', label: p.cardGatewayLabel || 'فيزا / ماستركارد / Apple Pay', short: p.cardGatewayLabel || 'دفع ببطاقة أونلاين' });
+            }
+            if (p.fawryEnabled) {
+                methods.push({ key: 'fawry', icon: '🧾', label: 'فوري / كود دفع', short: 'فوري' });
+            }
+            if (p.bnplEnabled) {
+                methods.push({ key: 'bnpl', icon: '🗓️', label: p.bnplLabel || 'تقسيط إلكتروني', short: p.bnplLabel || 'تقسيط' });
+            }
+            if (p.bankEnabled) {
+                methods.push({ key: 'bank', icon: '🏦', label: 'تحويل بنكي (IBAN)', short: 'تحويل بنكي' });
+            }
+            if (methods.length === 0) {
+                methods.push({ key: 'cod', icon: '💵', label: 'كاش عند الاستلام', short: 'كاش عند الاستلام' });
+            }
+            return methods;
+        }
+
+        function getAvailableWallets() {
+            const p = livePaymentSettings || DEFAULT_PAYMENT_SETTINGS;
+            const list = [
+                { key: 'vodafoneCash', label: 'فودافون كاش', num: String(p.vodafoneCash || '').trim(), ussd: '*9*7*NUM*AMT#' },
+                { key: 'orangeCash', label: 'أورنج كاش', num: String(p.orangeCash || '').trim(), ussd: '#7115#' },
+                { key: 'etisalatCash', label: 'اتصالات كاش', num: String(p.etisalatCash || '').trim(), ussd: '*777#' },
+                { key: 'wePay', label: 'WE Pay', num: String(p.wePay || '').trim(), ussd: '*322#' },
+            ];
+            const configured = list.filter((w) => w.num);
+            return configured.length > 0 ? configured : list;
+        }
+
+        function buildQrSvgHtml(textValue) {
+            const val = String(textValue || '').trim();
+            if (!val || typeof window.qrcode !== 'function') return '';
+            try {
+                const qr = window.qrcode(0, 'M');
+                qr.addData(val);
+                qr.make();
+                return qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+            } catch {
+                return '';
+            }
+        }
+
+        function copyTextWithFeedback(btnEl) {
+            const text = btnEl?.dataset?.copy || '';
+            if (!text) return;
+            const orig = btnEl.innerText;
+            const done = () => {
+                btnEl.innerText = 'تم النسخ ✓';
+                setTimeout(() => { btnEl.innerText = orig; }, 1400);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(done).catch(() => {
+                    prompt('انسخ النص:', text);
+                });
+            } else {
+                prompt('انسخ النص:', text);
+            }
+        }
+
+        function renderPaymentMethodsUI() {
+            const grid = document.getElementById('paymentMethodsGrid');
+            if (!grid) return;
+            const methods = getAvailablePaymentMethods();
+            if (!methods.some((m) => m.key === selectedPaymentKey)) {
+                selectedPaymentKey = methods[0].key;
+            }
+            grid.innerHTML = methods.map((m) => `
+                <button type="button" class="pay-method-btn ${m.key === selectedPaymentKey ? 'active' : ''}" onclick="selectPaymentMethod('${m.key}')">
+                    <span class="pm-icon">${m.icon}</span>
+                    <span>${escapeHtml(m.label)}</span>
+                </button>
+            `).join('');
+            renderPaymentDetailsPanel();
+        }
+
+        function selectPaymentMethod(key) {
+            selectedPaymentKey = key;
+            renderPaymentMethodsUI();
+        }
+
+        function selectWalletProvider(walletKey) {
+            selectedWalletKey = walletKey;
+            renderPaymentDetailsPanel();
+        }
+
+        function compressReceiptFileToDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('تعذر قراءة صورة الإيصال.'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('ملف الصورة غير صالح.'));
+                    img.onload = () => {
+                        const attempts = [
+                            { maxSide: 640, quality: 0.74 },
+                            { maxSide: 520, quality: 0.62 },
+                            { maxSide: 420, quality: 0.52 },
+                            { maxSide: 340, quality: 0.45 },
+                        ];
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        for (const att of attempts) {
+                            const scale = Math.min(1, att.maxSide / Math.max(img.width, img.height));
+                            const w = Math.max(1, Math.round(img.width * scale));
+                            const h = Math.max(1, Math.round(img.height * scale));
+                            canvas.width = w;
+                            canvas.height = h;
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.fillRect(0, 0, w, h);
+                            ctx.drawImage(img, 0, 0, w, h);
+                            for (const mime of ['image/webp', 'image/jpeg']) {
+                                const out = canvas.toDataURL(mime, att.quality);
+                                if (out && out.startsWith(`data:${mime};base64,`) && out.length <= 148000) {
+                                    resolve(out);
+                                    return;
+                                }
+                            }
+                        }
+                        reject(new Error('حجم الإيصال كبير جداً بعد الضغط، اختر صورة أصغر.'));
+                    };
+                    img.src = String(reader.result || '');
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handlePaymentReceiptFile(inputEl) {
+            const file = inputEl?.files?.[0];
+            if (!file) return;
+            if (!file.type || !file.type.startsWith('image/')) {
+                alert('يرجى اختيار ملف صورة صالح (JPG / PNG / WebP).');
+                return;
+            }
+            if (file.size > 15 * 1024 * 1024) {
+                alert('حجم صورة الإيصال يجب ألا يتجاوز 15 ميجابايت.');
+                return;
+            }
+            try {
+                pendingReceiptDataUrl = await compressReceiptFileToDataUrl(file);
+                renderPaymentDetailsPanel();
+            } catch (err) {
+                alert(err?.message || 'تعذر تجهيز صورة الإيصال.');
+            }
+        }
+
+        function clearPaymentReceipt() {
+            pendingReceiptDataUrl = '';
+            renderPaymentDetailsPanel();
+        }
+
+        function onPaymentRefChange(val) {
+            paymentRefDraft = String(val || '').slice(0, 120);
+        }
+
+        function renderPaymentDetailsPanel() {
+            const panel = document.getElementById('paymentDetailsPanel');
+            if (!panel) return;
+            if (selectedPaymentKey === 'cod') {
+                panel.style.display = 'none';
+                panel.innerHTML = '';
+                return;
+            }
+
+            const p = livePaymentSettings || DEFAULT_PAYMENT_SETTINGS;
+            const info = computeCartAmount();
+            const totalVal = info.totalAmount;
+            let bodyHtml = '';
+
+            if (selectedPaymentKey === 'instapay') {
+                const handle = String(p.instapayHandle || '').trim();
+                const link = safeExternalUrl(p.instapayLink);
+                const uploadedQr = safeImageUrl(p.instapayQrImg, '');
+                const autoQrSvg = (!uploadedQr && link) ? buildQrSvgHtml(link) : '';
+
+                if (uploadedQr) {
+                    bodyHtml += `
+                        <div class="pay-qr-wrap">
+                            <img src="${escapeHtml(uploadedQr)}" alt="InstaPay QR Code">
+                            <div class="pay-qr-caption">📷 وجّه كاميرا الآيفون أو أي تطبيق قارئ QR لفتح الدفع عبر إنستا باي مباشرة</div>
+                        </div>`;
+                } else if (autoQrSvg) {
+                    bodyHtml += `
+                        <div class="pay-qr-wrap">
+                            <div class="pay-qr-svg">${autoQrSvg}</div>
+                            <div class="pay-qr-caption">📷 وجّه كاميرا الآيفون للـ QR لفتح رابط إنستا باي مباشرة</div>
+                        </div>`;
+                }
+                if (link) {
+                    bodyHtml += `<a class="pay-external-btn" href="${escapeHtml(link)}" target="_blank" rel="noopener">⚡ فتح تطبيق إنستا باي للدفع الآن ↗</a>`;
+                }
+                if (handle) {
+                    bodyHtml += `
+                        <div class="pay-copy-row">
+                            <span style="font-weight:800; color:var(--text-muted);">عنوان إنستا باي:</span>
+                            <span class="pay-copy-val">${escapeHtml(handle)}</span>
+                            <button type="button" class="pay-copy-btn" data-copy="${escapeHtml(handle)}" onclick="copyTextWithFeedback(this)">نسخ</button>
+                        </div>`;
+                }
+                if (!handle && !link && !uploadedQr) {
+                    bodyHtml += `<div style="font-size:12px; color:#9A3412; font-weight:700; margin-bottom:6px;">يمكنك إرسال الطلب الآن وسيتواصل معك المطعم لتزويدك برابط/QR إنستا باي.</div>`;
+                }
+            } else if (selectedPaymentKey === 'wallet') {
+                const wallets = getAvailableWallets();
+                if (!wallets.some((w) => w.key === selectedWalletKey)) selectedWalletKey = wallets[0].key;
+                const activeW = wallets.find((w) => w.key === selectedWalletKey) || wallets[0];
+                const walletQr = safeImageUrl(p.walletQrImg, '');
+
+                bodyHtml += `<div class="wallet-chips-row">
+                    ${wallets.map((w) => `<button type="button" class="wallet-chip-btn ${w.key === activeW.key ? 'active' : ''}" onclick="selectWalletProvider('${w.key}')">${escapeHtml(w.label)}</button>`).join('')}
+                </div>`;
+                if (activeW.num) {
+                    bodyHtml += `
+                        <div class="pay-copy-row">
+                            <span style="font-weight:800; color:var(--text-muted);">${escapeHtml(activeW.label)}:</span>
+                            <span class="pay-copy-val">${escapeHtml(activeW.num)}</span>
+                            <button type="button" class="pay-copy-btn" data-copy="${escapeHtml(activeW.num)}" onclick="copyTextWithFeedback(this)">نسخ</button>
+                        </div>`;
+                    if (activeW.key === 'vodafoneCash' && totalVal > 0) {
+                        const ussd = `*9*7*${activeW.num.replace(/\D/g, '')}*${totalVal}#`;
+                        bodyHtml += `
+                            <div class="pay-copy-row">
+                                <span style="font-weight:800; color:var(--text-muted);">كود سريع:</span>
+                                <span class="pay-copy-val">${escapeHtml(ussd)}</span>
+                                <button type="button" class="pay-copy-btn" data-copy="${escapeHtml(ussd)}" onclick="copyTextWithFeedback(this)">نسخ</button>
+                            </div>`;
+                    }
+                } else {
+                    bodyHtml += `<div style="font-size:12px; color:#9A3412; font-weight:700; margin-bottom:6px;">يمكنك إتمام الطلب وسيرسل لك المطعم رقم المحفظة لتأكيد التحويل.</div>`;
+                }
+                if (walletQr) {
+                    bodyHtml += `
+                        <div class="pay-qr-wrap">
+                            <img src="${escapeHtml(walletQr)}" alt="Wallet QR Code">
+                            <div class="pay-qr-caption">📷 امسح الـ QR من تطبيق المحفظة لإتمام التحويل</div>
+                        </div>`;
+                }
+            } else if (selectedPaymentKey === 'card') {
+                const link = safeExternalUrl(p.cardPaymentLink);
+                const qrSvg = link ? buildQrSvgHtml(link) : '';
+                if (link) {
+                    bodyHtml += `<a class="pay-external-btn" href="${escapeHtml(link)}" target="_blank" rel="noopener">💳 الانتقال لبوابة الدفع الآمنة (${escapeHtml(p.cardGatewayLabel || 'بطاقة بنكية')}) ↗</a>`;
+                    if (qrSvg) {
+                        bodyHtml += `<div class="pay-qr-wrap"><div class="pay-qr-svg">${qrSvg}</div><div class="pay-qr-caption">امسح الـ QR لإكمال الدفع الآمن من هاتفك</div></div>`;
+                    }
+                } else {
+                    bodyHtml += `<div style="font-size:12px; color:#9A3412; font-weight:700; margin-bottom:6px;">سيتم إرسال رابط الدفع الآمن لك بعد تسجيل الطلب لتأكيد الدفع عبر البطاقة أو Apple Pay.</div>`;
+                }
+            } else if (selectedPaymentKey === 'fawry') {
+                const code = String(p.fawryCode || '').trim();
+                const link = safeExternalUrl(p.fawryLink);
+                if (code) {
+                    bodyHtml += `
+                        <div class="pay-copy-row">
+                            <span style="font-weight:800; color:var(--text-muted);">كود فوري:</span>
+                            <span class="pay-copy-val">${escapeHtml(code)}</span>
+                            <button type="button" class="pay-copy-btn" data-copy="${escapeHtml(code)}" onclick="copyTextWithFeedback(this)">نسخ</button>
+                        </div>`;
+                }
+                if (link) {
+                    bodyHtml += `<a class="pay-external-btn" href="${escapeHtml(link)}" target="_blank" rel="noopener">🧾 فتح رابط الدفع عبر فوري ↗</a>`;
+                }
+                if (!code && !link) {
+                    bodyHtml += `<div style="font-size:12px; color:#9A3412; font-weight:700; margin-bottom:6px;">سيتم تزويدك بكود دفع فوري فور استلام الطلب.</div>`;
+                }
+            } else if (selectedPaymentKey === 'bnpl') {
+                const link = safeExternalUrl(p.bnplLink);
+                if (link) {
+                    bodyHtml += `<a class="pay-external-btn" href="${escapeHtml(link)}" target="_blank" rel="noopener">🗓️ إكمال الدفع عبر ${escapeHtml(p.bnplLabel || 'التقسيط')} ↗</a>`;
+                } else {
+                    bodyHtml += `<div style="font-size:12px; color:#9A3412; font-weight:700; margin-bottom:6px;">اختر خدمة التقسيط وسيتم التواصل معك برابط الدفع المناسب.</div>`;
+                }
+            } else if (selectedPaymentKey === 'bank') {
+                if (p.bankName) bodyHtml += `<div class="pay-copy-row"><span style="font-weight:800; color:var(--text-muted);">البنك:</span><span class="pay-copy-val" style="direction:rtl; text-align:right;">${escapeHtml(p.bankName)}</span></div>`;
+                if (p.bankAccountHolder) bodyHtml += `<div class="pay-copy-row"><span style="font-weight:800; color:var(--text-muted);">باسم:</span><span class="pay-copy-val" style="direction:rtl; text-align:right;">${escapeHtml(p.bankAccountHolder)}</span></div>`;
+                if (p.bankIban) {
+                    bodyHtml += `
+                        <div class="pay-copy-row">
+                            <span style="font-weight:800; color:var(--text-muted);">IBAN / الحساب:</span>
+                            <span class="pay-copy-val">${escapeHtml(p.bankIban)}</span>
+                            <button type="button" class="pay-copy-btn" data-copy="${escapeHtml(p.bankIban)}" onclick="copyTextWithFeedback(this)">نسخ</button>
+                        </div>`;
+                }
+                if (!p.bankName && !p.bankIban) {
+                    bodyHtml += `<div style="font-size:12px; color:#9A3412; font-weight:700; margin-bottom:6px;">سيتم تزويدك ببيانات الحساب البنكي عند تأكيد الطلب.</div>`;
+                }
+            }
+
+            const safeNote = escapeHtml(p.paymentNote || DEFAULT_PAYMENT_SETTINGS.paymentNote);
+            const receiptThumbHtml = pendingReceiptDataUrl
+                ? `<div class="pay-receipt-preview">
+                        <img src="${escapeHtml(pendingReceiptDataUrl)}" alt="إيصال التحويل">
+                        <div style="flex:1; font-size:12px; font-weight:800; color:#047857;">تم إرفاق صورة الإيصال ✅</div>
+                        <button type="button" class="pay-copy-btn" style="background:#DC2626;" onclick="clearPaymentReceipt()">حذف</button>
+                   </div>`
+                : '';
+
+            panel.style.display = 'block';
+            panel.innerHTML = `
+                <div class="pay-details-card">
+                    <div class="pay-amount-banner">
+                        <span>المبلغ المطلوب تحويله:</span>
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <span class="pay-amount-val" id="payPanelTotalVal">${totalVal} ج.م</span>
+                            <button type="button" class="pay-copy-btn" id="payCopyAmountBtn" data-copy="${totalVal}" onclick="copyTextWithFeedback(this)">نسخ</button>
+                        </div>
+                    </div>
+                    ${bodyHtml}
+                    <div style="font-size:11.5px; color:var(--text-muted); line-height:1.5; margin-top:4px;">${safeNote}</div>
+                    <div class="pay-proof-box">
+                        <label class="drawer-label" for="paymentRefInput" style="margin-bottom:4px;"><span>رقم العملية أو اسم/رقم المحوّل (اختياري لتأكيد أسرع)</span></label>
+                        <input type="text" id="paymentRefInput" class="drawer-input" maxlength="120" placeholder="مثال: رقم العملية أو الرقم المحوّل منه..." value="${escapeHtml(paymentRefDraft)}" oninput="onPaymentRefChange(this.value)">
+                        <label class="pay-receipt-btn" for="paymentReceiptFileInput">📎 إرفاق صورة إيصال التحويل (اختياري)</label>
+                        <input type="file" id="paymentReceiptFileInput" accept="image/jpeg,image/png,image/webp,image/*" style="display:none;" onchange="handlePaymentReceiptFile(this)">
+                        ${receiptThumbHtml}
+                    </div>
+                </div>`;
+        }
+
+        renderPaymentMethodsUI();
 
         async function sendOrderToKitchen() {
             if (userCart.length === 0) {
@@ -3519,7 +4067,17 @@
             const rawLocalPhone = document.getElementById('orderCustPhone').value.trim();
             const orderType = document.getElementById('orderTypeSelect').value;
             const isDelivery = orderType === 'توصيل دليفري';
-            const payType = document.getElementById('paymentTypeSelect').value;
+            const methods = getAvailablePaymentMethods();
+            const chosenPayObj = methods.find((m) => m.key === selectedPaymentKey) || methods[0];
+            let payType = chosenPayObj.short;
+            if (selectedPaymentKey === 'wallet') {
+                const activeW = getAvailableWallets().find((w) => w.key === selectedWalletKey);
+                if (activeW) payType = activeW.label;
+            }
+            const isElectronicPay = selectedPaymentKey !== 'cod';
+            const paymentStatus = isElectronicPay ? 'pending_review' : 'cod';
+            const paymentReference = isElectronicPay ? String(paymentRefDraft || '').trim().slice(0, 120) : '';
+            const paymentReceiptImg = isElectronicPay ? safeImageUrl(pendingReceiptDataUrl, '') : '';
             const cutlery = document.getElementById('cutlerySelect').value;
             const kitchenNotes = document.getElementById('kitchenNotesInput').value.trim().slice(0, 190);
 
@@ -3640,6 +4198,9 @@
                     totalAmount: info.totalAmount,
                     amountLabel: info.label,
                     status: ORDER_STATUS_PENDING,
+                    paymentStatus,
+                    paymentReference,
+                    paymentReceiptImg,
                     items: sanitizedItems,
                     cancellationFee: 0,
                     refundAmount: 0,
@@ -3652,10 +4213,12 @@
                 return;
             }
 
-            alert(`ألف هنا وشفا يا ${name}! تم إرسال طلبك برقم #${orderNo}.\n${info.isTurbo ? '⚡ طلبك مصنف كأولوية قصوى بتوصيل صاروخي VIP!' : ''}\nسننقلك الآن لصفحة متابعة الطلب لايف.`);
+            alert(`ألف هنا وشفا يا ${name}! تم إرسال طلبك برقم #${orderNo}.\n${isElectronicPay ? '💳 سيتم مراجعة تحويلك الإلكتروني وتأكيد الطلب فوراً.\n' : ''}${info.isTurbo ? '⚡ طلبك مصنف كأولوية قصوى بتوصيل صاروخي VIP!' : ''}\nسننقلك الآن لصفحة متابعة الطلب لايف.`);
             userCart = [];
             discountRate = 0;
             appliedPromoObj = null;
+            pendingReceiptDataUrl = '';
+            paymentRefDraft = '';
             setPromoStatusMsg('', '');
             const cEl = document.getElementById('couponCode');
             if (cEl) cEl.value = '';
@@ -3663,6 +4226,7 @@
             if (extrasEl) extrasEl.checked = false;
             const notesEl = document.getElementById('kitchenNotesInput');
             if (notesEl) notesEl.value = '';
+            renderPaymentDetailsPanel();
             updateCartCounter();
             closeCartDrawer();
 
@@ -3719,7 +4283,10 @@
                 <div><strong>نوع التوصيل:</strong> <span style="color:#D97706; font-weight:bold;">${deliverySpeedLabel}</span></div>
                 <div><strong>عنوان التوصيل:</strong> ${escapeHtml(found.customerAddress || 'استلام بالمطعم')}</div>
                 <div><strong>الحساب الإجمالي:</strong> ${escapeHtml(found.amountLabel || `${found.totalAmount || 0} ج.م`)}</div>
-                <div><strong>الحالة الحالية:</strong> <span style="font-weight:900; color:var(--primary);">${escapeHtml(found.status || ORDER_STATUS_PENDING)}</span></div>
+                <div><strong>حالة الطلب:</strong> <span style="font-weight:900; color:var(--primary);">${escapeHtml(found.status || ORDER_STATUS_PENDING)}</span></div>
+                ${found.paymentStatus && PAYMENT_STATUS_META[found.paymentStatus] ? `
+                    <div style="margin-top:4px;"><strong>حالة الدفع:</strong> <span style="display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:800; background:${PAYMENT_STATUS_META[found.paymentStatus].bg}; color:${PAYMENT_STATUS_META[found.paymentStatus].color};">${PAYMENT_STATUS_META[found.paymentStatus].label}</span></div>
+                ` : ''}
                 <div style="margin-top:8px; border-top:1px dashed #CBD5E1; padding-top:6px;">
                     <strong>الأصناف:</strong>
                     ${itemsList.map(i => `<span style="background:white; border:1px solid #CBD5E1; padding:2px 8px; border-radius:6px; font-size:12px; margin:2px; display:inline-block;">${escapeHtml(i.name)} ${escapeHtml(i.addonsText || '')}</span>`).join('')}
@@ -3839,6 +4406,12 @@
             toggleAddressCard,
             handlePhoneInput,
             handleOrderTypeChange,
+            selectPaymentMethod,
+            selectWalletProvider,
+            copyTextWithFeedback,
+            handlePaymentReceiptFile,
+            clearPaymentReceipt,
+            onPaymentRefChange,
         });
     </script>
 </body>

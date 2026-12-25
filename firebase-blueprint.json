@@ -144,6 +144,24 @@
           "type": "number",
           "description": "Amount refunded to customer upon cancellation."
         },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["cod", "pending_review", "paid", "rejected"],
+          "description": "Optional payment verification status."
+        },
+        "paymentReference": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Optional transfer reference number or sender identifier."
+        },
+        "paymentReceiptImg": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 150000,
+          "pattern": "^(|https?://.+|data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+)$",
+          "description": "Optional compressed transfer receipt image data URI or URL."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -321,6 +339,49 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["code", "discountPercent", "minOrder", "label", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "PaymentSettings": {
+      "title": "PaymentSettings",
+      "description": "Public restaurant electronic payment methods, QR codes, wallet numbers, and gateway links managed by admins.",
+      "type": "object",
+      "properties": {
+        "codEnabled": { "type": "boolean" },
+        "instapayEnabled": { "type": "boolean" },
+        "instapayHandle": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "instapayLink": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "instapayQrImg": { "type": "string", "minLength": 0, "maxLength": 150000 },
+        "walletsEnabled": { "type": "boolean" },
+        "vodafoneCash": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "orangeCash": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "etisalatCash": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "wePay": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "walletQrImg": { "type": "string", "minLength": 0, "maxLength": 150000 },
+        "cardOnlineEnabled": { "type": "boolean" },
+        "cardGatewayLabel": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "cardPaymentLink": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "fawryEnabled": { "type": "boolean" },
+        "fawryCode": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "fawryLink": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "bnplEnabled": { "type": "boolean" },
+        "bnplLabel": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "bnplLink": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "bankEnabled": { "type": "boolean" },
+        "bankName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "bankAccountHolder": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "bankIban": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "paymentNote": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "codEnabled", "instapayEnabled", "instapayHandle", "instapayLink", "instapayQrImg",
+        "walletsEnabled", "vodafoneCash", "orangeCash", "etisalatCash", "wePay", "walletQrImg",
+        "cardOnlineEnabled", "cardGatewayLabel", "cardPaymentLink",
+        "fawryEnabled", "fawryCode", "fawryLink",
+        "bnplEnabled", "bnplLabel", "bnplLink",
+        "bankEnabled", "bankName", "bankAccountHolder", "bankIban",
+        "paymentNote", "updatedBy", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -347,6 +408,10 @@
     "/promoCodes/{codeId}": {
       "schema": { "$ref": "#/entities/PromoCode" },
       "description": "Active discount promo codes readable by customers and managed only by admins."
+    },
+    "/paymentSettings/{docId}": {
+      "schema": { "$ref": "#/entities/PaymentSettings" },
+      "description": "Publicly readable electronic payment settings and QR codes (singleton doc 'main') writable only by admins."
     }
   }
 }

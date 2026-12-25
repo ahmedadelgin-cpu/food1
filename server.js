@@ -72,8 +72,8 @@ function sendOptimizedFile(req, res, fileName, contentType, cacheControl) {
 }
 
 const HTML_CACHE = 'public, max-age=0, must-revalidate';
-const JS_CACHE = 'public, max-age=300, stale-while-revalidate=3600';
-const JSON_CACHE = 'public, max-age=60, must-revalidate';
+const JS_CACHE = 'public, max-age=0, must-revalidate';
+const JSON_CACHE = 'public, max-age=0, must-revalidate';
 
 app.get(['/', '/index.html'], (req, res) => {
   sendOptimizedFile(req, res, 'index.html', 'text/html; charset=utf-8', HTML_CACHE);

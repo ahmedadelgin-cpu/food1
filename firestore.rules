@@ -59,6 +59,20 @@ service cloud.firestore {
         item.addonsText is string && item.addonsText.size() <= 200;
     }
 
+    function isValidOptionalImage(val) {
+      return val is string && (
+        val == '' ||
+        (val.size() >= 8 && val.size() <= 500 && val.matches('^https?://.+')) ||
+        (val.size() >= 32 && val.size() <= 150000 && val.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$'))
+      );
+    }
+
+    function isValidOrderPaymentFields(data) {
+      return (!('paymentStatus' in data) || (data.paymentStatus is string && data.paymentStatus in ['cod', 'pending_review', 'paid', 'rejected'])) &&
+        (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 120)) &&
+        (!('paymentReceiptImg' in data) || isValidOptionalImage(data.paymentReceiptImg));
+    }
+
     function isValidOrder(data) {
       return data.keys().hasAll([
           'userId', 'orderNo', 'timeText', 'customerName', 'customerPhone',
@@ -70,6 +84,7 @@ service cloud.firestore {
           'userId', 'orderNo', 'timeText', 'customerName', 'customerPhone',
           'customerAddress', 'paymentMethod', 'deliverySpeed', 'totalAmount',
           'amountLabel', 'status', 'items', 'cancellationFee', 'refundAmount',
+          'paymentStatus', 'paymentReference', 'paymentReceiptImg',
           'createdAt', 'updatedAt'
         ]) &&
         data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$') &&
@@ -86,6 +101,7 @@ service cloud.firestore {
         data.items is list && data.items.size() >= 1 && data.items.size() <= 25 && isValidOrderItem(data.items[0]) &&
         data.cancellationFee is number && data.cancellationFee >= 0 && data.cancellationFee <= 100000 &&
         data.refundAmount is number && data.refundAmount >= 0 && data.refundAmount <= 1000000 &&
+        isValidOrderPaymentFields(data) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -184,6 +200,7 @@ service cloud.firestore {
         isValidOrder(incoming()) &&
         incoming().userId == request.auth.uid &&
         incoming().status == 'قيد الانتظار ⏳' &&
+        (!('paymentStatus' in incoming()) || incoming().paymentStatus in ['cod', 'pending_review']) &&
         incoming().cancellationFee == 0 &&
         incoming().refundAmount == 0 &&
         incoming().createdAt == request.time &&
@@ -193,7 +210,7 @@ service cloud.firestore {
         isValidId(orderId) &&
         isValidOrder(incoming()) &&
         incoming().updatedAt == request.time && (
-          // Tier 1 (Admin): edit full order details while keeping identity/timestamps immutable
+          // Tier 1 (Admin): edit full order details and verify payment while keeping identity/timestamps immutable
           (isAdmin() &&
             incoming().userId == existing().userId &&
             incoming().orderNo == existing().orderNo &&
@@ -203,6 +220,7 @@ service cloud.firestore {
               'customerName', 'customerPhone', 'customerAddress',
               'paymentMethod', 'deliverySpeed', 'items',
               'totalAmount', 'amountLabel', 'status',
+              'paymentStatus', 'paymentReference',
               'cancellationFee', 'refundAmount', 'updatedAt'
             ])) ||
           // Tier 2 (Customer Owner): cancel only while pending with delivery cancellation fee
@@ -350,6 +368,68 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly(['discountPercent', 'minOrder', 'label', 'active', 'updatedAt']);
 
       allow delete: if isValidId(codeId) && isAdmin();
+    }
+
+    function isValidPaymentSettings(data) {
+      return data.keys().hasAll([
+          'codEnabled', 'instapayEnabled', 'instapayHandle', 'instapayLink', 'instapayQrImg',
+          'walletsEnabled', 'vodafoneCash', 'orangeCash', 'etisalatCash', 'wePay', 'walletQrImg',
+          'cardOnlineEnabled', 'cardGatewayLabel', 'cardPaymentLink',
+          'fawryEnabled', 'fawryCode', 'fawryLink',
+          'bnplEnabled', 'bnplLabel', 'bnplLink',
+          'bankEnabled', 'bankName', 'bankAccountHolder', 'bankIban',
+          'paymentNote', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'codEnabled', 'instapayEnabled', 'instapayHandle', 'instapayLink', 'instapayQrImg',
+          'walletsEnabled', 'vodafoneCash', 'orangeCash', 'etisalatCash', 'wePay', 'walletQrImg',
+          'cardOnlineEnabled', 'cardGatewayLabel', 'cardPaymentLink',
+          'fawryEnabled', 'fawryCode', 'fawryLink',
+          'bnplEnabled', 'bnplLabel', 'bnplLink',
+          'bankEnabled', 'bankName', 'bankAccountHolder', 'bankIban',
+          'paymentNote', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.codEnabled is bool &&
+        data.instapayEnabled is bool &&
+        data.instapayHandle is string && data.instapayHandle.size() <= 120 &&
+        isOptionalHttpUrl(data.instapayLink, 500) &&
+        isValidOptionalImage(data.instapayQrImg) &&
+        data.walletsEnabled is bool &&
+        data.vodafoneCash is string && data.vodafoneCash.size() <= 30 &&
+        data.orangeCash is string && data.orangeCash.size() <= 30 &&
+        data.etisalatCash is string && data.etisalatCash.size() <= 30 &&
+        data.wePay is string && data.wePay.size() <= 30 &&
+        isValidOptionalImage(data.walletQrImg) &&
+        data.cardOnlineEnabled is bool &&
+        data.cardGatewayLabel is string && data.cardGatewayLabel.size() <= 120 &&
+        isOptionalHttpUrl(data.cardPaymentLink, 500) &&
+        data.fawryEnabled is bool &&
+        data.fawryCode is string && data.fawryCode.size() <= 60 &&
+        isOptionalHttpUrl(data.fawryLink, 500) &&
+        data.bnplEnabled is bool &&
+        data.bnplLabel is string && data.bnplLabel.size() <= 120 &&
+        isOptionalHttpUrl(data.bnplLink, 500) &&
+        data.bankEnabled is bool &&
+        data.bankName is string && data.bankName.size() <= 120 &&
+        data.bankAccountHolder is string && data.bankAccountHolder.size() <= 120 &&
+        data.bankIban is string && data.bankIban.size() <= 80 &&
+        data.paymentNote is string && data.paymentNote.size() <= 300 &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.updatedAt is timestamp;
+    }
+
+    // ---- /paymentSettings/{docId} (Public electronic payment options & QR codes, admin managed) ----
+    match /paymentSettings/{docId} {
+      allow get: if docId == 'main';
+      allow list: if false;
+
+      allow create, update: if isAdmin() &&
+        docId == 'main' &&
+        isValidPaymentSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin() && docId == 'main';
     }
   }
 }
