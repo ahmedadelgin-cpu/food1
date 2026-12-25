@@ -1,3 +1,4 @@
+export { DEFAULT_PAYMENT_SETTINGS, MAX_ITEMS_PER_ORDER, ORDER_STATUS_PENDING } from './checkout-pricing.js';
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
 import {
   getAuth,
@@ -26,7 +27,6 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
 export const ADMIN_EMAIL = 'ahmed.adelgin@gmail.com';
-export const MAX_ITEMS_PER_ORDER = 25;
 export const ALLOWED_CATEGORIES = [
   'ساندوتشات برجر ولحوم',
   'دجاج ومقرمشات',
@@ -36,7 +36,6 @@ export const ALLOWED_CATEGORIES = [
   'عصائر وسموذي',
   'غازية وساخنة',
 ];
-export const ORDER_STATUS_PENDING = 'قيد الانتظار ⏳';
 export const ORDER_STATUS_COOKING = 'جاري التحضير في المطبخ 👨‍🍳';
 export const ORDER_STATUS_DELIVERY = 'خرج مع الدليفري 🛵';
 export const ORDER_STATUS_DONE = 'تم التسليم بنجاح ✅';
@@ -204,34 +203,6 @@ export const DEFAULT_STORE_SETTINGS = Object.freeze({
   facebookUrl: '',
   instagramUrl: '',
   tiktokUrl: '',
-});
-
-export const DEFAULT_PAYMENT_SETTINGS = Object.freeze({
-  codEnabled: true,
-  instapayEnabled: true,
-  instapayHandle: '',
-  instapayLink: '',
-  instapayQrImg: '',
-  walletsEnabled: true,
-  vodafoneCash: '',
-  orangeCash: '',
-  etisalatCash: '',
-  wePay: '',
-  walletQrImg: '',
-  cardOnlineEnabled: false,
-  cardGatewayLabel: 'فيزا / ماستركارد / ميزة / Apple Pay',
-  cardPaymentLink: '',
-  fawryEnabled: false,
-  fawryCode: '',
-  fawryLink: '',
-  bnplEnabled: false,
-  bnplLabel: 'تقسيط (ValU / Sympl / Tabby / Tamara)',
-  bnplLink: '',
-  bankEnabled: false,
-  bankName: '',
-  bankAccountHolder: '',
-  bankIban: '',
-  paymentNote: 'بعد إتمام التحويل يرجى كتابة رقم العملية أو إرفاق صورة الإيصال ليتم تأكيد طلبك سريعاً.',
 });
 
 export const PAYMENT_STATUS_META = Object.freeze({
