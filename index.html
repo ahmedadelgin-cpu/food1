@@ -2405,9 +2405,7 @@
             optimizeFoodImageUrl,
             collection,
             doc,
-            addDoc,
             updateDoc,
-            getDocs,
             onSnapshot,
             query,
             where,
@@ -2427,6 +2425,11 @@
             buildTelHref,
             safeExternalUrl,
         } from '/firebase-client.js?v=20261225';
+        import {
+            priceUnit, addonSummary, priceCart,
+            getAvailablePaymentMethods as paymentMethods,
+            getAvailableWallets as paymentWallets,
+        } from '/checkout-pricing.js';
         import {
             BASE_MENU_ITEMS,
             getFoodFallbackImage,
@@ -2465,7 +2468,6 @@
 
         let currentCustomItem = null;
         let currentAddons = { ketchup: 0, mayo: 0, mustard: 0, cheddar: 0, bbq: 0, jalapeno: 0 };
-        const addonPrices = { ketchup: 5, mayo: 5, mustard: 5, cheddar: 15, bbq: 10, jalapeno: 10 };
 
         function updateMenuCountsUI() {
             const total = menuData.length;
@@ -3003,10 +3005,7 @@
         }
 
         function calculateCustomTotal() {
-            let total = currentCustomItem.price;
-            for(let key in currentAddons) {
-                total += currentAddons[key] * addonPrices[key];
-            }
+            const total = priceUnit(currentCustomItem.price, currentAddons);
             document.getElementById('customFinalPrice').innerText = `${total} ج.م`;
             return total;
         }
@@ -3014,19 +3013,12 @@
         function confirmAddToCart() {
             const finalPrice = calculateCustomTotal();
             
-            let addonsSummary = [];
-            if (currentAddons.ketchup > 0) addonsSummary.push(`${currentAddons.ketchup}x كاتشب`);
-            if (currentAddons.mayo > 0) addonsSummary.push(`${currentAddons.mayo}x مايونيز`);
-            if (currentAddons.mustard > 0) addonsSummary.push(`${currentAddons.mustard}x مستردة`);
-            if (currentAddons.cheddar > 0) addonsSummary.push(`${currentAddons.cheddar}x جبنة شيدر`);
-            if (currentAddons.bbq > 0) addonsSummary.push(`${currentAddons.bbq}x باربيكيو`);
-            if (currentAddons.jalapeno > 0) addonsSummary.push(`${currentAddons.jalapeno}x هالبينو`);
+            const addonsSummary = addonSummary(currentAddons);
 
             const removalList = Array.from(selectedRemovals);
             const itemNote = (document.getElementById('customItemNote')?.value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
 
             const detailParts = [];
-            if (addonsSummary.length > 0) detailParts.push(`(${addonsSummary.join(' + ')})`);
             if (removalList.length > 0) detailParts.push(removalList.join('، '));
             if (itemNote) detailParts.push(`ملاحظة: ${itemNote}`);
 
@@ -3036,13 +3028,15 @@
             }
 
             const cartEntry = {
-                id: String(currentCustomItem.id).replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64) || 'item',
+                id: String(currentCustomItem.id),
                 name: String(currentCustomItem.name).slice(0, 120),
-                price: Math.min(100000, Math.max(0, Number(finalPrice) || 0)),
+                price: finalPrice,
+                addons: { ...currentAddons },
+                instructions: detailParts.join(' · ').slice(0, 200),
                 qty: 1,
                 category: String(currentCustomItem.category || ''),
                 img: safeImageUrl(currentCustomItem.img) || getFoodFallbackImage(currentCustomItem.category),
-                addonsText: detailParts.join(' · ').slice(0, 200)
+                addonsText: [addonsSummary && `(${addonsSummary})`, ...detailParts].filter(Boolean).join(' · ').slice(0, 200)
             };
 
             const existingIdx = userCart.findIndex(
@@ -3641,44 +3635,13 @@
         }
 
         function computeCartAmount() {
-            const rawSum = getCartRawSubtotal();
-            const minReq = appliedPromoObj ? (Number(appliedPromoObj.minOrder) || 0) : 0;
-            const promoPct = appliedPromoObj ? Math.round(discountRate * 100) : 0;
-            const promoEligible = discountRate > 0 && rawSum >= minReq;
-            const discountVal = promoEligible ? Math.round(rawSum * discountRate) : 0;
-            const afterDiscount = Math.max(0, rawSum - discountVal);
-
-            const orderType = document.getElementById('orderTypeSelect')?.value || 'توصيل دليفري';
-            const isDelivery = orderType === 'توصيل دليفري';
-            const isTurbo = isDelivery && (document.querySelector('input[name="deliverySpeed"]:checked')?.value === 'turbo');
-            const deliveryExtra = isTurbo ? 25 : 0;
-
-            const wantsExtrasBox = !!document.getElementById('extrasBoxCheck')?.checked;
-            const extrasIsFree = wantsExtrasBox && rawSum >= 600;
-            const extrasExtra = wantsExtrasBox && !extrasIsFree ? 35 : 0;
-
-            const totalAmount = Math.min(1000000, Math.max(0, Math.round(afterDiscount + deliveryExtra + extrasExtra)));
-            const parts = [];
-            if (isTurbo) parts.push('+25 VIP');
-            if (wantsExtrasBox) parts.push(extrasIsFree ? 'بوكس صوصات مجاني' : '+35 بوكس صوصات');
-            if (discountVal > 0 && appliedPromoObj) parts.push(`خصم ${promoPct}% (${appliedPromoObj.code})`);
-            const label = `${totalAmount} ج.م${parts.length ? ` (${parts.join(' · ')})` : ''}`.slice(0, 120);
-
-            return {
-                rawSum,
-                discountVal,
-                promoPct,
-                promoCode: appliedPromoObj ? String(appliedPromoObj.code).toUpperCase() : '',
-                orderType,
-                isDelivery,
-                isTurbo,
-                deliveryExtra,
-                wantsExtrasBox,
-                extrasIsFree,
-                extrasExtra,
-                totalAmount,
-                label,
-            };
+            return priceCart(
+                getCartRawSubtotal(),
+                appliedPromoObj,
+                document.getElementById('orderTypeSelect')?.value,
+                document.querySelector('input[name="deliverySpeed"]:checked')?.value,
+                !!document.getElementById('extrasBoxCheck')?.checked,
+            );
         }
 
         function refreshCartTotal() {
@@ -3723,47 +3686,8 @@
         let pendingReceiptDataUrl = '';
         let paymentRefDraft = '';
 
-        function getAvailablePaymentMethods() {
-            const p = livePaymentSettings || DEFAULT_PAYMENT_SETTINGS;
-            const methods = [];
-            if (p.codEnabled !== false) {
-                methods.push({ key: 'cod', icon: '💵', label: 'كاش عند الاستلام', short: 'كاش عند الاستلام' });
-            }
-            if (p.instapayEnabled !== false) {
-                methods.push({ key: 'instapay', icon: '⚡', label: 'إنستا باي (InstaPay)', short: 'إنستا باي InstaPay' });
-            }
-            if (p.walletsEnabled !== false) {
-                methods.push({ key: 'wallet', icon: '📱', label: 'محافظ إلكترونية', short: 'محفظة إلكترونية' });
-            }
-            if (p.cardOnlineEnabled) {
-                methods.push({ key: 'card', icon: '💳', label: p.cardGatewayLabel || 'فيزا / ماستركارد / Apple Pay', short: p.cardGatewayLabel || 'دفع ببطاقة أونلاين' });
-            }
-            if (p.fawryEnabled) {
-                methods.push({ key: 'fawry', icon: '🧾', label: 'فوري / كود دفع', short: 'فوري' });
-            }
-            if (p.bnplEnabled) {
-                methods.push({ key: 'bnpl', icon: '🗓️', label: p.bnplLabel || 'تقسيط إلكتروني', short: p.bnplLabel || 'تقسيط' });
-            }
-            if (p.bankEnabled) {
-                methods.push({ key: 'bank', icon: '🏦', label: 'تحويل بنكي (IBAN)', short: 'تحويل بنكي' });
-            }
-            if (methods.length === 0) {
-                methods.push({ key: 'cod', icon: '💵', label: 'كاش عند الاستلام', short: 'كاش عند الاستلام' });
-            }
-            return methods;
-        }
-
-        function getAvailableWallets() {
-            const p = livePaymentSettings || DEFAULT_PAYMENT_SETTINGS;
-            const list = [
-                { key: 'vodafoneCash', label: 'فودافون كاش', num: String(p.vodafoneCash || '').trim(), ussd: '*9*7*NUM*AMT#' },
-                { key: 'orangeCash', label: 'أورنج كاش', num: String(p.orangeCash || '').trim(), ussd: '#7115#' },
-                { key: 'etisalatCash', label: 'اتصالات كاش', num: String(p.etisalatCash || '').trim(), ussd: '*777#' },
-                { key: 'wePay', label: 'WE Pay', num: String(p.wePay || '').trim(), ussd: '*322#' },
-            ];
-            const configured = list.filter((w) => w.num);
-            return configured.length > 0 ? configured : list;
-        }
+        const getAvailablePaymentMethods = () => paymentMethods(livePaymentSettings);
+        const getAvailableWallets = () => paymentWallets(livePaymentSettings);
 
         function buildQrSvgHtml(textValue) {
             const val = String(textValue || '').trim();
@@ -4067,15 +3991,7 @@
             const rawLocalPhone = document.getElementById('orderCustPhone').value.trim();
             const orderType = document.getElementById('orderTypeSelect').value;
             const isDelivery = orderType === 'توصيل دليفري';
-            const methods = getAvailablePaymentMethods();
-            const chosenPayObj = methods.find((m) => m.key === selectedPaymentKey) || methods[0];
-            let payType = chosenPayObj.short;
-            if (selectedPaymentKey === 'wallet') {
-                const activeW = getAvailableWallets().find((w) => w.key === selectedWalletKey);
-                if (activeW) payType = activeW.label;
-            }
             const isElectronicPay = selectedPaymentKey !== 'cod';
-            const paymentStatus = isElectronicPay ? 'pending_review' : 'cod';
             const paymentReference = isElectronicPay ? String(paymentRefDraft || '').trim().slice(0, 120) : '';
             const paymentReceiptImg = isElectronicPay ? safeImageUrl(pendingReceiptDataUrl, '') : '';
             const cutlery = document.getElementById('cutlerySelect').value;
@@ -4134,36 +4050,8 @@
             }
 
             const info = computeCartAmount();
-            const sanitizedItems = userCart.map((item) => {
-                const qty = Number(item.qty) || 1;
-                const displayName = qty > 1 ? `${item.name} (×${qty})` : item.name;
-                return {
-                    id: String(item.id).replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64) || 'item',
-                    name: String(displayName).slice(0, 120),
-                    price: Math.min(100000, Math.max(0, Math.round((Number(item.price) || 0) * qty))),
-                    addonsText: String(item.addonsText || '').slice(0, 200),
-                };
-            });
-
-            if (info.wantsExtrasBox && sanitizedItems.length < MAX_ITEMS_PER_ORDER) {
-                sanitizedItems.push({
-                    id: 'extras-box',
-                    name: 'بوكس صوصات ومخللات ومشروب بارد',
-                    price: info.extrasIsFree ? 0 : 35,
-                    addonsText: info.extrasIsFree ? 'مجاني (طلب فوق 600 ج.م)' : 'إضافة اختيارية',
-                });
-            }
-            const noteParts = [cutlery, kitchenNotes].filter(Boolean).join(' — ').slice(0, 200);
-            if (noteParts && sanitizedItems.length < MAX_ITEMS_PER_ORDER) {
-                sanitizedItems.push({
-                    id: 'kitchen-note',
-                    name: 'ملاحظات المطبخ',
-                    price: 0,
-                    addonsText: noteParts,
-                });
-            }
-
-            if (sanitizedItems.length > MAX_ITEMS_PER_ORDER) {
+            const items = userCart.map(({ id, qty, addons, instructions }) => ({ id, qty, addons, instructions }));
+            if (items.length + Number(info.wantsExtrasBox) > MAX_ITEMS_PER_ORDER) {
                 alert(`الحد الأقصى للطلب الواحد هو ${MAX_ITEMS_PER_ORDER} صنفاً.`);
                 return;
             }
@@ -4181,35 +4069,40 @@
                 }
             }
 
-            const orderNo = String(Math.floor(1000 + Math.random() * 9000));
-            const timeText = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }).slice(0, 40);
-            const paymentMethod = `${orderType} · ${payType}${info.isTurbo ? ' [صاروخي VIP]' : ''}`.slice(0, 100);
-
+            let orderNo;
             try {
-                await addDoc(collection(db, 'orders'), {
-                    userId: currentUser.uid,
-                    orderNo,
-                    timeText,
-                    customerName: name,
-                    customerPhone: fullPhone,
-                    customerAddress: fullAddress,
-                    paymentMethod,
-                    deliverySpeed: info.isTurbo ? 'turbo' : 'standard',
-                    totalAmount: info.totalAmount,
-                    amountLabel: info.label,
-                    status: ORDER_STATUS_PENDING,
-                    paymentStatus,
-                    paymentReference,
-                    paymentReceiptImg,
-                    items: sanitizedItems,
-                    cancellationFee: 0,
-                    refundAmount: 0,
-                    createdAt: serverTimestamp(),
-                    updatedAt: serverTimestamp(),
+                const response = await fetch('/api/checkout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${await currentUser.getIdToken()}`,
+                    },
+                    body: JSON.stringify({
+                        customerName: name,
+                        customerPhone: fullPhone,
+                        customerAddress: fullAddress,
+                        orderType,
+                        deliverySpeed: info.isTurbo ? 'turbo' : 'standard',
+                        paymentKey: selectedPaymentKey,
+                        walletKey: selectedWalletKey,
+                        paymentReference,
+                        paymentReceiptImg,
+                        items,
+                        extrasBox: info.wantsExtrasBox,
+                        promoCode: info.promoCode,
+                        note: [cutlery, kitchenNotes].filter(Boolean).join(' — ').slice(0, 200),
+                        expectedTotal: info.totalAmount,
+                    }),
                 });
+                if (response.status === 409) {
+                    alert('تغيّر السعر أو توفر بعض خيارات الطلب. أعد إضافة الأصناف من القائمة وراجع الخصم وطريقة الدفع قبل المحاولة مرة أخرى.');
+                    return;
+                }
+                if (!response.ok) throw new Error(`Checkout failed (${response.status})`);
+                ({ orderNo } = await response.json());
             } catch (error) {
+                console.error(error);
                 alert('حدث خطأ أثناء إرسال الطلب.');
-                handleFirestoreError(error, OperationType.CREATE, 'orders');
                 return;
             }
 

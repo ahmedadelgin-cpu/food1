@@ -195,16 +195,8 @@ service cloud.firestore {
       allow get: if isSignedIn() && isValidId(orderId) && (existing().userId == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
 
-      allow create: if isVerifiedUser() &&
-        isValidId(orderId) &&
-        isValidOrder(incoming()) &&
-        incoming().userId == request.auth.uid &&
-        incoming().status == 'قيد الانتظار ⏳' &&
-        (!('paymentStatus' in incoming()) || incoming().paymentStatus in ['cod', 'pending_review']) &&
-        incoming().cancellationFee == 0 &&
-        incoming().refundAmount == 0 &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time;
+      // Checkout verifies the customer and prices the cart before writing via the Admin SDK.
+      allow create: if false;
 
       allow update: if isVerifiedUser() &&
         isValidId(orderId) &&

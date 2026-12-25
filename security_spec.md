@@ -4,7 +4,13 @@
 1. **Default Deny**: Any unmatched path (including `/test/connection`) denies all reads and writes.
 2. **Order Ownership & PII Isolation**: An order document in `/orders/{orderId}` stores PII (`customerName`, `customerPhone`, `customerAddress`). Only the verified creator (`userId == request.auth.uid`) or an authorized verified admin (`isAdmin()`) may `get` or `list` an order.
 3. **Admin Authorization**: Admin privileges require `request.auth.token.email_verified == true` AND either the bootstrapped email `ahmed.adelgin@gmail.com` or an existing `/admins/{uid}` document. Client writes to `/admins` are strictly forbidden.
-4. **Order Creation Integrity**: Creating an order requires a verified user, matching `userId == request.auth.uid`, initial status `'قيد الانتظار ⏳'`, zero initial cancellation/refund fees, bounded `items` (1..25) with first-element schema check, exact allowed keys (no shadow fields), and server timestamps (`request.time`).
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1460dccbbfde2331f970307ea7831645439d1a7fb81816868211e00fcb5e87fa -->
+
+4. **Order Creation Integrity**: Firestore denies all client creates in `/orders`. The checkout endpoint verifies the Firebase ID token and email verification, then resolves item IDs, options, promotions, and fees against restaurant-controlled data. It writes the bounded order with server timestamps, pending status, and zero cancellation/refund amounts. The submitted expected total is only checked for stale pricing.
+
+<!-- /coderabbit-ai-generated:v1 -->
 5. **Action-Based Order Updates & Terminal Locking**:
    - Customers may only transition their own order from `'قيد الانتظار ⏳'` to `'ملغي بخصم 10% ❌'`, touching only `['status', 'cancellationFee', 'refundAmount', 'updatedAt']`.
    - Admins may update `['status', 'cancellationFee', 'refundAmount', 'updatedAt']` while keeping all immutable fields intact.

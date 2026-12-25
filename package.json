@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js && node --check firebase-client.js && node --check catalog-data.js && node --check geo-data.js && echo 'Static site ready'",
-    "lint": "node --check server.js && node --check firebase-client.js && node --check catalog-data.js && node --check geo-data.js && npx eslint firestore.rules"
+    "build": "node --check server.js && node --check firebase-client.js && node --check catalog-data.js && node --check geo-data.js && node --check checkout-pricing.js && node --check api/checkout.js && echo 'Static site ready'",
+    "lint": "node --check server.js && node --check firebase-client.js && node --check catalog-data.js && node --check geo-data.js && node --check checkout-pricing.js && node --check api/checkout.js && npx eslint firestore.rules"
   },
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "firebase-admin": "^14.7.0"
   },
   "devDependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

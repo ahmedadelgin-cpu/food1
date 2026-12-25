@@ -1,8 +1,7 @@
 {
   "framework": null,
-  "installCommand": "",
-  "buildCommand": "",
-  "outputDirectory": ".",
+  "buildCommand": "npm run build && mkdir -p dist && cp index.html orders.html contact.html firebase-applet-config.json firebase-client.js catalog-data.js checkout-pricing.js geo-data.js dist/",
+  "outputDirectory": "dist",
   "cleanUrls": false,
   "trailingSlash": false,
   "rewrites": [

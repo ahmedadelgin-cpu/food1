@@ -1,7 +1,5 @@
 server.js
-package.json
 package-lock.json
-bun.lock
 node_modules
 firestore.rules
 firestore.rules.test.ts
@@ -13,3 +11,5 @@ metadata.json
 .env.*
 .aistudio
 public/assets/aistudio
+checkout.test.js
+dist

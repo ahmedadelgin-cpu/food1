@@ -1,4 +1,5 @@
 import express from 'express';
+import checkout from './api/checkout.js';
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
@@ -97,6 +98,12 @@ app.get('/firebase-client.js', (req, res) => {
 
 app.get('/catalog-data.js', (req, res) => {
   sendOptimizedFile(req, res, 'catalog-data.js', 'application/javascript; charset=utf-8', JS_CACHE);
+});
+
+app.all('/api/checkout', checkout);
+
+app.get('/checkout-pricing.js', (req, res) => {
+  sendOptimizedFile(req, res, 'checkout-pricing.js', 'application/javascript; charset=utf-8', JS_CACHE);
 });
 
 app.get('/geo-data.js', (req, res) => {
