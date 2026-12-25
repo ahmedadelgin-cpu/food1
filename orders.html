@@ -2006,6 +2006,24 @@
             if (unsubscribePayments) { unsubscribePayments(); unsubscribePayments = null; }
         }
 
+        function clearOrderDialogs() {
+            closeModal('orderDetailsModal');
+            closeModal('orderEditModal');
+            document.getElementById('detailsModalTitle').textContent = 'تفاصيل الطلب';
+            document.getElementById('detailsModalBody').textContent = '';
+            document.getElementById('editOrderModalTitle').textContent = 'تعديل الطلب بالكامل';
+            document.getElementById('editOrderItemsList').textContent = '';
+            document.getElementById('editOrderItemsCount').textContent = '0';
+            document.getElementById('editOrderBreakdownText').textContent = '';
+            document.getElementById('editOrderCancelNote').textContent = '';
+            document.querySelectorAll('#orderEditModal input, #orderEditModal select').forEach((field) => {
+                field.value = '';
+            });
+            editingOrderId = null;
+            editingOrderItems = [];
+            editOrderTotalManual = false;
+        }
+
         let adminToastTimer = null;
         function showAdminToast(msg) {
             const el = document.getElementById('adminToast');
@@ -2063,9 +2081,13 @@
             previousOrdersCount = 0;
             currentUser = user || null;
             isAuthorizedAdmin = false;
+            document.getElementById('dashboardScreen').style.display = 'none';
+            clearOrderDialogs();
+            ordersCache = [];
+            document.getElementById('orderSearchInput').value = '';
+            renderOrdersStatsAndTable();
 
             if (!user) {
-                document.getElementById('dashboardScreen').style.display = 'none';
                 document.getElementById('loginScreen').style.display = 'flex';
                 document.getElementById('switchAccountBtn').style.display = 'none';
                 setLoginMessage('');
@@ -2073,8 +2095,8 @@
             }
 
             const isAdmin = await checkIsAdmin(user);
+            if (currentUser !== user || auth.currentUser !== user) return;
             if (!isAdmin) {
-                document.getElementById('dashboardScreen').style.display = 'none';
                 document.getElementById('loginScreen').style.display = 'flex';
                 document.getElementById('switchAccountBtn').style.display = 'block';
                 setLoginMessage(`تم تسجيل الدخول بحساب (${user.email || 'غير معروف'})، لكن هذا الحساب غير مصرح له بالدخول للوحة الطلبات وإدارة المنيو.`);
@@ -2449,6 +2471,7 @@
         }
 
         function openOrderDetails(docId) {
+            if (!isAuthorizedAdmin) return;
             const ord = ordersCache.find((o) => o.id === docId);
             if (!ord) return;
             document.getElementById('detailsModalTitle').innerText = `تفاصيل الطلب #ORD-${ord.orderNo || ord.id}`;
@@ -2683,6 +2706,7 @@
         }
 
         function openEditOrderModal(docId) {
+            if (!isAuthorizedAdmin) return;
             const ord = ordersCache.find((o) => o.id === docId);
             if (!ord) return;
             editingOrderId = docId;
