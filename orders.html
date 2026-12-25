@@ -1346,7 +1346,7 @@
                     <div class="summary-actions">
                         <button class="btn-google-soft" onclick="handleSwitchGoogle()">تبديل حساب Google</button>
                         <button class="btn-outline" onclick="refreshAllViews()">تحديث الطلبات</button>
-                        <button class="btn-dark-solid" onclick="exportOrdersCsv()">تصدير السجل (CSV)</button>
+                        <button class="btn-dark-solid" onclick="exportOrdersWorkbook()">تصدير السجل (Excel XML)</button>
                     </div>
                 </div>
 
@@ -2819,19 +2819,27 @@
             }
         }
 
-        function csvSafeCell(value) {
-            const s = String(value ?? '').replace(/"/g, '""');
-            return `"${s}"`;
+        function orderWorkbookCell(value) {
+            if (typeof value === 'number' && Number.isFinite(value)) {
+                return `<Cell><Data ss:Type="Number">${value}</Data></Cell>`;
+            }
+            // SpreadsheetML stores this as text; formulas require a separate ss:Formula attribute.
+            // Replace characters XML 1.0 cannot represent, and keep the rest inside the Data element.
+            const text = String(value ?? '')
+                .replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '\uFFFD')
+                .replace(/[&<>\r]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\r': '&#13;' })[ch]);
+            return `<Cell><Data ss:Type="String">${text}</Data></Cell>`;
         }
 
-        function exportOrdersCsv() {
+        function exportOrdersWorkbook() {
             if (ordersCache.length === 0) {
                 alert('لا توجد طلبات لتصديرها حالياً.');
                 return;
             }
             const headers = ['رقم الطلب', 'الوقت', 'العميل', 'الهاتف', 'العنوان', 'الدفع والتوصيل', 'الأصناف', 'الإجمالي', 'الحالة'];
             const rows = ordersCache.map((o) => {
-                const itemsStr = Array.isArray(o.items) ? o.items.map((i) => `${i.name} ${i.addonsText || ''}`).join(' | ') : '';
+                const itemsStr = Array.isArray(o.items) ? o.items.map((i) => `${i?.name || ''} ${i?.addonsText || ''}`).join(' | ') : '';
+                const total = Number(o.totalAmount);
                 return [
                     `ORD-${o.orderNo || o.id}`,
                     formatOrderDate(o),
@@ -2840,16 +2848,20 @@
                     o.customerAddress || '',
                     o.paymentMethod || '',
                     itemsStr,
-                    Number(o.totalAmount) || 0,
+                    Number.isFinite(total) ? total : 0,
                     o.status || ORDER_STATUS_PENDING,
-                ].map(csvSafeCell).join(',');
+                ];
             });
-            const csvContent = '\uFEFF' + [headers.map(csvSafeCell).join(','), ...rows].join('\r\n');
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const table = [headers, ...rows].map((row) => `<Row>${row.map(orderWorkbookCell).join('')}</Row>`).join('');
+            const workbook = '<?xml version="1.0" encoding="UTF-8"?>' +
+                '<?mso-application progid="Excel.Sheet"?>' +
+                '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' +
+                `<Worksheet ss:Name="الطلبات"><Table>${table}</Table></Worksheet></Workbook>`;
+            const blob = new Blob([workbook], { type: 'application/xml;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `abu-kayan-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.download = `abu-kayan-orders-${new Date().toISOString().slice(0, 10)}.xml`;
             a.click();
             URL.revokeObjectURL(url);
         }
@@ -3578,7 +3590,7 @@
             recalcEditOrderSummary,
             deleteSingleOrder,
             clearHistory,
-            exportOrdersCsv,
+            exportOrdersWorkbook,
             selectProductCategory,
             renderProductsGrid,
             loadMoreAdminProducts,
