@@ -11,9 +11,9 @@
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
     <link rel="dns-prefetch" href="https://www.themealdb.com">
     <link rel="dns-prefetch" href="https://www.thecocktaildb.com">
-    <link rel="modulepreload" href="/firebase-client.js?v=20261225">
-    <link rel="modulepreload" href="/catalog-data.js">
-    <link rel="modulepreload" href="/geo-data.js">
+    <link rel="modulepreload" href="/js/firebase-client.js?v=20261225">
+    <link rel="modulepreload" href="/js/catalog-data.js">
+    <link rel="modulepreload" href="/js/geo-data.js">
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
     <style>
@@ -2426,12 +2426,12 @@
             buildWhatsappUrl,
             buildTelHref,
             safeExternalUrl,
-        } from '/firebase-client.js?v=20261225';
+        } from '/js/firebase-client.js?v=20261225';
         import {
             BASE_MENU_ITEMS,
             getFoodFallbackImage,
             mergeMenuCatalog,
-        } from '/catalog-data.js';
+        } from '/js/catalog-data.js';
         import {
             COUNTRIES,
             getFlagSvg,
@@ -2443,7 +2443,7 @@
             splitDistrictGroups,
             normalizeArabicDigits,
             validatePhoneForCountry,
-        } from '/geo-data.js';
+        } from '/js/geo-data.js';
 
         // دالة التمرير صف صف (وحدة وحدة) بمقدار 450 بكسل
         function scrollStep(amount) {

@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Build & platform caches
+dist/
+.vercel/
+.aistudio/
+public/assets/aistudio/
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*

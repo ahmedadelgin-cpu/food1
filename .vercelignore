@@ -4,11 +4,13 @@ package-lock.json
 bun.lock
 node_modules
 firestore.rules
-firestore.rules.test.ts
 eslint.config.js
 firebase-blueprint.json
-security_spec.md
 metadata.json
+docs
+tests
+README.md
+.gitignore
 .env
 .env.*
 .aistudio

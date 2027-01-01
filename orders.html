@@ -9,8 +9,8 @@
     <link rel="preconnect" href="https://www.themealdb.com" crossorigin>
     <link rel="preconnect" href="https://www.thecocktaildb.com" crossorigin>
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-    <link rel="modulepreload" href="/firebase-client.js?v=20261225">
-    <link rel="modulepreload" href="/catalog-data.js">
+    <link rel="modulepreload" href="/js/firebase-client.js?v=20261225">
+    <link rel="modulepreload" href="/js/catalog-data.js">
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
     <style>
@@ -1948,12 +1948,12 @@
             PAYMENT_STATUS_META,
             DEFAULT_PROMO_CODES,
             safeExternalUrl,
-        } from '/firebase-client.js?v=20261225';
+        } from '/js/firebase-client.js?v=20261225';
         import {
             BASE_MENU_ITEMS,
             getFoodFallbackImage,
             mergeMenuCatalog,
-        } from '/catalog-data.js';
+        } from '/js/catalog-data.js';
 
         let currentUser = null;
         let isAuthorizedAdmin = false;

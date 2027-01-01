@@ -91,16 +91,16 @@ app.get('/firebase-applet-config.json', (req, res) => {
   sendOptimizedFile(req, res, 'firebase-applet-config.json', 'application/json; charset=utf-8', JSON_CACHE);
 });
 
-app.get('/firebase-client.js', (req, res) => {
-  sendOptimizedFile(req, res, 'firebase-client.js', 'application/javascript; charset=utf-8', JS_CACHE);
+app.get('/js/firebase-client.js', (req, res) => {
+  sendOptimizedFile(req, res, 'js/firebase-client.js', 'application/javascript; charset=utf-8', JS_CACHE);
 });
 
-app.get('/catalog-data.js', (req, res) => {
-  sendOptimizedFile(req, res, 'catalog-data.js', 'application/javascript; charset=utf-8', JS_CACHE);
+app.get('/js/catalog-data.js', (req, res) => {
+  sendOptimizedFile(req, res, 'js/catalog-data.js', 'application/javascript; charset=utf-8', JS_CACHE);
 });
 
-app.get('/geo-data.js', (req, res) => {
-  sendOptimizedFile(req, res, 'geo-data.js', 'application/javascript; charset=utf-8', JS_CACHE);
+app.get('/js/geo-data.js', (req, res) => {
+  sendOptimizedFile(req, res, 'js/geo-data.js', 'application/javascript; charset=utf-8', JS_CACHE);
 });
 
 app.use((req, res) => {
